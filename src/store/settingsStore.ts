@@ -30,8 +30,10 @@ const DEFAULTS: AppSettings = {
   autoSaveInterval: 30000,
   showLineNumbers: true,
   showLineEndings: true,
+  backdropSkin: "inherit",
   accentColor: "#2563EB",
   windowOpacity: 1,
+  httpRootDir: "",
 };
 
 // 设置写盘防抖（500ms）：updateSetting 在滑杆拖动时每 tick 触发一次，
@@ -143,8 +145,10 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         autoSaveInterval: state.autoSaveInterval,
         showLineNumbers: state.showLineNumbers,
         showLineEndings: state.showLineEndings,
+        backdropSkin: state.backdropSkin,
         accentColor: state.accentColor,
         windowOpacity: state.windowOpacity,
+        httpRootDir: state.httpRootDir,
         settingsVersion: SETTINGS_VERSION,
       };
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));

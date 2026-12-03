@@ -4,6 +4,8 @@ import { useEditorStore } from "@/store/editorStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useUpdateStore } from "@/store/updateStore";
 import { pickBackgroundImage } from "@/utils/background";
+import { SKIN_THEME_IDS, SKIN_LABELS } from "@/utils/skin/types";
+import { SKIN_SPECS } from "@/utils/skin/skinPlans";
 import { ACCENT_PRESETS } from "@/utils/themes";
 import { classifyUpdateError, isTauriEnvironment } from "@/utils/updateLogic";
 
@@ -150,6 +152,62 @@ export default function SettingsPanel() {
                         cursor: "pointer",
                       }}>
                       {{ default: "默认", pink: "少女粉 🌸" }[sk]}
+                    </button>
+                  ))}
+                </div>
+              </SettingRow>
+              <SettingRow label="流光背景（圣手捕影同款）">
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, maxWidth: 340 }}>
+                  <button
+                    onClick={() => settings.updateSetting("backdropSkin", "inherit")}
+                    title="跟随圣手捕影当前皮肤，两个应用背景统一（未安装捕影时为极光）"
+                    style={{
+                      height: 44, borderRadius: 8, fontSize: 12, cursor: "pointer", padding: 0,
+                      background: "linear-gradient(135deg, #23142c, #101426)",
+                      color: "#fff", textShadow: "0 1px 2px rgba(0,0,0,0.5)",
+                      border: settings.backdropSkin === "inherit" ? "2px solid var(--accent)" : "1px solid rgba(255,255,255,0.16)",
+                    }}
+                  >
+                    跟随捕影
+                  </button>
+                  <button
+                    onClick={() => settings.updateSetting("backdropSkin", "random")}
+                    title="每次打开应用随机换一款"
+                    style={{
+                      height: 44, borderRadius: 8, fontSize: 12, cursor: "pointer", padding: 0,
+                      background: "linear-gradient(135deg, #3a2a55, #1d2b4a)",
+                      color: "#fff", textShadow: "0 1px 2px rgba(0,0,0,0.5)",
+                      border: settings.backdropSkin === "random" ? "2px solid var(--accent)" : "1px solid rgba(255,255,255,0.16)",
+                    }}
+                  >
+                    随机
+                  </button>
+                  <button
+                    onClick={() => settings.updateSetting("backdropSkin", "none")}
+                    title="关闭流光背景，恢复纯色 / 粉色渐变"
+                    style={{
+                      height: 44, borderRadius: 8, fontSize: 12, cursor: "pointer", padding: 0,
+                      background: "var(--bg-hover)",
+                      color: "var(--text-secondary)",
+                      border: settings.backdropSkin === "none" ? "2px solid var(--accent)" : "1px solid var(--border)",
+                    }}
+                  >
+                    关闭
+                  </button>
+                  <div />
+                  {SKIN_THEME_IDS.map((id) => (
+                    <button
+                      key={id}
+                      onClick={() => settings.updateSetting("backdropSkin", id)}
+                      title={`流光皮肤：${SKIN_LABELS[id]}`}
+                      style={{
+                        height: 44, borderRadius: 8, fontSize: 12, cursor: "pointer", padding: 0,
+                        background: `linear-gradient(45deg, ${SKIN_SPECS[id].baseColors[0]}, ${SKIN_SPECS[id].baseColors[1]})`,
+                        color: "#fff", textShadow: "0 1px 2px rgba(0,0,0,0.5)",
+                        border: settings.backdropSkin === id ? "2px solid var(--accent)" : "1px solid rgba(255,255,255,0.16)",
+                      }}
+                    >
+                      {SKIN_LABELS[id]}
                     </button>
                   ))}
                 </div>

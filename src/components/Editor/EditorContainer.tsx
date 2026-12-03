@@ -6,6 +6,8 @@ import { useSettingsStore } from "@/store/settingsStore";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import CodeEditor from "./CodeEditor";
 import MarkdownPreview from "./MarkdownPreview";
+import HttpBlockBar from "@/components/Http/HttpBlockBar";
+import HttpResultPanel from "@/components/Http/HttpResultPanel";
 
 export default function EditorContainer() {
   const activeTabId = useTabStore((s) => s.activeTabId);
@@ -18,6 +20,7 @@ export default function EditorContainer() {
 
   const isMarkdown = activeTab?.language === "markdown";
   const showPreview = isMarkdown && markdownPreviewVisible;
+  const isHttp = activeTab?.language === "http";
 
   const dropOverlay = isDragging ? (
     <div
@@ -86,7 +89,11 @@ export default function EditorContainer() {
       {showPreview && activeTab ? (
         <MarkdownPreview content={activeTab.content} filePath={activeTab.filePath} />
       ) : (
-        <CodeEditor tabId={activeTabId} />
+        <>
+          {isHttp && activeTab && <HttpBlockBar content={activeTab.content} />}
+          <CodeEditor tabId={activeTabId} />
+          {isHttp && <HttpResultPanel />}
+        </>
       )}
       {dropOverlay}
     </div>

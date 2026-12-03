@@ -130,4 +130,28 @@ describe("loadSettings 设置结构版本迁移", () => {
     const saved = JSON.parse(localStorage.getItem("novaedit-settings")!);
     expect(saved.settingsVersion).toBe(1);
   });
+
+  it("backdropSkin：旧数据缺失字段拿默认 inherit；updateSetting 生效并写盘", () => {
+    stubDoc();
+    localStorage.setItem("novaedit-settings", JSON.stringify({ fontSize: 12 }));
+    useSettingsStore.getState().loadSettings();
+    expect(useSettingsStore.getState().backdropSkin).toBe("inherit");
+    useSettingsStore.getState().updateSetting("backdropSkin", "wave");
+    expect(useSettingsStore.getState().backdropSkin).toBe("wave");
+    useSettingsStore.getState().saveSettings();
+    const saved = JSON.parse(localStorage.getItem("novaedit-settings")!);
+    expect(saved.backdropSkin).toBe("wave");
+  });
+
+  it("httpRootDir：旧数据缺失字段拿默认空串；updateSetting 生效并写盘", () => {
+    stubDoc();
+    localStorage.setItem("novaedit-settings", JSON.stringify({ fontSize: 12 }));
+    useSettingsStore.getState().loadSettings();
+    expect(useSettingsStore.getState().httpRootDir).toBe("");
+    useSettingsStore.getState().updateSetting("httpRootDir", "/tmp/http-workspace");
+    expect(useSettingsStore.getState().httpRootDir).toBe("/tmp/http-workspace");
+    useSettingsStore.getState().saveSettings();
+    const saved = JSON.parse(localStorage.getItem("novaedit-settings")!);
+    expect(saved.httpRootDir).toBe("/tmp/http-workspace");
+  });
 });

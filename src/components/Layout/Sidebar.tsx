@@ -1,5 +1,5 @@
 import React from "react";
-import { Search, Wrench, Puzzle, Settings, StickyNote, FolderOpen } from "lucide-react";
+import { Search, Wrench, Puzzle, Settings, StickyNote, FolderOpen, Globe } from "lucide-react";
 import { useEditorStore } from "@/store/editorStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { RAIL_VIEWS, resolvePanelView, type RailViewId } from "@/utils/sidebarState";
@@ -7,6 +7,7 @@ import NotesPanel, { FileTreePanel } from "@/components/FileTree/FilePanel";
 import GlobalSearch from "@/components/Search/GlobalSearch";
 import ToolsPanel from "@/components/Tools/ToolsPanel";
 import PluginPanel from "@/components/PluginManager/PluginPanel";
+import HttpPanel from "@/components/Http/HttpPanel";
 
 const RAIL_ICONS: Record<RailViewId, typeof StickyNote> = {
   tabs: StickyNote,
@@ -14,6 +15,7 @@ const RAIL_ICONS: Record<RailViewId, typeof StickyNote> = {
   search: Search,
   tools: Wrench,
   plugins: Puzzle,
+  http: Globe,
 };
 
 /**
@@ -162,8 +164,10 @@ export function SidebarContent() {
         <GlobalSearch />
       ) : panel === "tools" ? (
         <ToolsPanel />
-      ) : (
+      ) : panel === "plugins" ? (
         <PluginPanel />
+      ) : (
+        <HttpPanel />
       )}
     </div>
   );

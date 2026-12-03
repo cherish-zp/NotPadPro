@@ -49,7 +49,7 @@ interface EditorStore {
   goToLineOpen: boolean;
   diffViewOpen: boolean;
   toolsPanelOpen: boolean;
-  activeSidebarView: "tabs" | "files" | "search" | "git" | "tools" | "plugins";
+  activeSidebarView: "tabs" | "files" | "search" | "git" | "tools" | "plugins" | "http";
   editorView: EditorView | null;  // 当前活跃的 CodeMirror 视图
   setEditorView: (view: EditorView | null) => void;
   updateCursor: (tabId: string, pos: CursorPosition) => void;

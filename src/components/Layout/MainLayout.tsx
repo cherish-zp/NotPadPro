@@ -2,10 +2,19 @@ import React, { lazy, Suspense, useState, useRef, useEffect } from "react";
 import { useEditorStore } from "@/store/editorStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { backgroundToCssUrl } from "@/utils/background";
+import { SKIN_SPECS } from "@/utils/skin/skinPlans";
+import { resolveBackdropSkin } from "@/utils/skin/backdropResolve";
+import {
+  readBuyingSkinSelection,
+  getCachedInheritedSkin,
+  type InheritedSkin,
+} from "@/utils/skin/skinInheritance";
+import type { SkinThemeID } from "@/utils/skin/types";
 import { SidebarRail, SidebarContent } from "./Sidebar";
 import TitleBar from "./TitleBar";
 import StatusBar from "./StatusBar";
 import BackgroundLayer from "./BackgroundLayer";
+import FlowingGlass from "./FlowingGlass";
 import EditorContainer from "@/components/Editor/EditorContainer";
 import FindReplace from "@/components/Search/FindReplace";
 import DiffView from "@/components/Diff/DiffView";
@@ -27,12 +36,40 @@ export default function MainLayout() {
   const backgroundImage = useSettingsStore((s) => s.backgroundImage);
   const backgroundDim = useSettingsStore((s) => s.backgroundDim);
   const backgroundBlur = useSettingsStore((s) => s.backgroundBlur);
+  const backdropSkin = useSettingsStore((s) => s.backdropSkin);
   const hasImage = !!backgroundImage;
+  // 流光背景（圣手捕影同款）：继承模式默认跟随捕影当前皮肤（背景统一）。
+  // 继承结果异步加载（有模块缓存则同步命中），未安装捕影回落 aurora。
+  const [inherited, setInherited] = useState<InheritedSkin | null>(getCachedInheritedSkin());
+  const [effectiveSkin, setEffectiveSkin] = useState<SkinThemeID | null>(() =>
+    resolveBackdropSkin(backdropSkin, getCachedInheritedSkin())
+  );
   const [panelWidth, setPanelWidth] = useState(300);
   const [isResizing, setIsResizing] = useState(false);
   // 拖拽侧边栏：mousemove 高频触发，用 rAF 节流为每帧最多一次 setState
   const resizeRafRef = useRef<number | null>(null);
   const pendingWidthRef = useRef<number | null>(null);
+
+  // 继承捕影皮肤：启动读一次 plist（模块层缓存，后续调用零 IPC）
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const inh = await readBuyingSkinSelection((cmd) => invoke<string | null>(cmd));
+        if (alive) setInherited(inh);
+      } catch {
+        // 非 Tauri 环境：保持 null → 回落 aurora
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    setEffectiveSkin(resolveBackdropSkin(backdropSkin, inherited));
+  }, [backdropSkin, inherited]);
 
   // 卸载时取消未执行的 rAF，避免对已卸载组件 setState
   useEffect(() => {
@@ -81,10 +118,15 @@ export default function MainLayout() {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", width: "100vw", height: "100vh", overflow: "hidden", background: hasImage ? "transparent" : skin === "pink" ? "linear-gradient(168deg, #FFF7FA 0%, #FFE9F2 55%, #FFDFEA 100%)" : "var(--bg-primary)" }}>
-      {/* 图片背景层：fixed 全屏，位于内容之下，仅设置了背景图时渲染 */}
+    <div style={{ display: "flex", flexDirection: "column", width: "100vw", height: "100vh", overflow: "hidden", background: "transparent" }}>
+      {/* 背景层（fixed 全屏，位于内容之下）：背景图优先；无图时按 backdropSkin 渲染
+          圣手捕影同款流光背景（继承模式跟随捕影；none 时透出 pink 渐变/主题底色） */}
       {hasImage && (
         <BackgroundLayer url={backgroundToCssUrl(backgroundImage)} dim={backgroundDim} blur={backgroundBlur} />
+      )}
+      {!hasImage && effectiveSkin && <FlowingGlass spec={SKIN_SPECS[effectiveSkin]} />}
+      {!hasImage && !effectiveSkin && (
+        <div style={{ position: "fixed", inset: 0, zIndex: -1, background: skin === "pink" ? "linear-gradient(168deg, #FFF7FA 0%, #FFE9F2 55%, #FFDFEA 100%)" : "var(--bg-primary)" }} />
       )}
 
       {/* 自绘顶栏（全宽）：标题 + 高频动作 + ⚙ 设置，替代原生标题栏 + 工具栏两行 */}

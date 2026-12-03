@@ -46,10 +46,12 @@ pub fn run() {
             commands::system::open_folder_dialog,
             commands::system::reveal_in_finder,
             commands::clipboard::set_clipboard_text,
+            commands::skin_sync::read_buying_skin_preference,
             commands::file_ops::remove_quarantine,
             commands::file_ops::save_image_bytes,
             commands::file_ops::copy_image_file,
             commands::file_ops::ensure_dir,
+            commands::http_client::http_request,
         ])
         .build(tauri::generate_context!())
         .expect("error while building 圣手编辑器")

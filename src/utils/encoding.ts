@@ -35,6 +35,7 @@ export const LANGUAGE_LIST = [
   { id: "xml", name: "XML" },
   { id: "sql", name: "SQL" },
   { id: "markdown", name: "Markdown" },
+  { id: "http", name: "HTTP 请求" },
   { id: "shell", name: "Shell 脚本" },
   { id: "swift", name: "Swift" },
 ];
@@ -55,6 +56,7 @@ export function detectLanguageFromExtension(ext: string): string {
     xml: "xml",
     sql: "sql",
     md: "markdown", markdown: "markdown",
+    http: "http", rest: "http",
     sh: "shell", bash: "shell", zsh: "shell",
     swift: "swift",
   };

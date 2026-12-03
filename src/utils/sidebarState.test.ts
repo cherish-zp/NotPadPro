@@ -16,8 +16,8 @@ describe("selectSidebarView", () => {
 });
 
 describe("RAIL_VIEWS", () => {
-  it("便签和文件是独立视图，文件排在搜索上面", () => {
-    expect(RAIL_VIEWS.map((v) => v.id)).toEqual(["tabs", "files", "search", "tools", "plugins"]);
+  it("便签和文件是独立视图，文件排在搜索上面，HTTP 排在插件之后", () => {
+    expect(RAIL_VIEWS.map((v) => v.id)).toEqual(["tabs", "files", "search", "tools", "plugins", "http"]);
   });
 
   it("每个视图都有标题（tooltip 用）", () => {
@@ -44,5 +44,9 @@ describe("resolvePanelView", () => {
 
   it("git 视图回落到便签面板（尚未实现独立面板）", () => {
     expect(resolvePanelView("git")).toBe("notes");
+  });
+
+  it("HTTP 视图渲染 HTTP 面板", () => {
+    expect(resolvePanelView("http")).toBe("http");
   });
 });

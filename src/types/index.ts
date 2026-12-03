@@ -90,6 +90,9 @@ export interface Command {
 
 export type SkinId = "default" | "pink";
 
+/** 流光背景（圣手捕影同款）皮肤选择：inherit=跟随捕影（背景统一），random=每次随机，none=关闭 */
+export type BackdropSkin = "inherit" | "random" | "none" | import("@/utils/skin/types").SkinThemeID;
+
 export interface AppSettings {
   theme: "dark" | "light" | "system";
   skin: SkinId;
@@ -106,6 +109,10 @@ export interface AppSettings {
   showLineNumbers: boolean;
   /** 编辑器行尾显示换行符字样（CRLF / LF），默认开启 */
   showLineEndings: boolean;
+  /** 流光背景皮肤（圣手捕影 9 款同款），默认 inherit 继承捕影当前选择 */
+  backdropSkin: BackdropSkin;
   accentColor: string;
   windowOpacity: number;
+  /** HTTP 工作区根目录（HTTP 面板文件树/请求文件根），空=未设置 */
+  httpRootDir: string;
 }

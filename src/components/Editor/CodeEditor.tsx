@@ -19,12 +19,15 @@ import { xml } from "@codemirror/lang-xml";
 import { java } from "@codemirror/lang-java";
 import { cpp } from "@codemirror/lang-cpp";
 import { go } from "@codemirror/lang-go";
+import { httpLanguage } from "@/utils/cm/httpLang";
+import { httpPlayGutter } from "@/utils/cm/httpPlayGutter";
 import { useTabStore } from "@/store/tabStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useEditorStore } from "@/store/editorStore";
 import { middleButtonRectSelection } from "@/utils/cm/rectSelection";
 import { searchHighlightExtension } from "@/utils/cm/searchHighlight";
 import { smartTab } from "@/utils/cm/tabIndent";
+import { sendFromEditor } from "@/utils/http/send";
 import { shouldApplyExternalContent } from "@/utils/cm/externalContentSync";
 import { lineEndingMarks } from "@/utils/cm/lineEndingMarks";
 import { inlineImages } from "@/utils/cm/imageWidgets";
@@ -49,6 +52,7 @@ function getLanguageExtension(lang: string): Extension | null {
     case "java": return java();
     case "cpp": return cpp();
     case "go": return go();
+    case "http": return [httpLanguage, httpPlayGutter];
     default: return null;
   }
 }
@@ -180,6 +184,8 @@ const staticBaseExtensions: Extension[] = [
   searchHighlightExtension,
   middleButtonRectSelection(),
   keymap.of([
+    // ⌘⏎ 发送光标所在 HTTP 请求块（非 .http 文件无请求块，返回 false 放行）
+    { key: "Mod-Enter", run: sendFromEditor },
     ...closeBracketsKeymap,
     ...defaultKeymap,
     ...searchKeymap,

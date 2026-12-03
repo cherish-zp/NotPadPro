@@ -777,3 +777,20 @@ html.has-bg-image #root {
   color: #fff;
   font-weight: 600;
 }
+
+/* HTTP 工具：请求行 gutter 绿色运行按钮（IDEA 同款） */
+.cm-http-play-gutter {
+  width: 16px;
+}
+.cm-http-play-gutter .cm-gutterElement {
+  cursor: pointer;
+  text-align: center;
+}
+.cm-http-play {
+  color: var(--success);
+  font-size: 10px;
+  user-select: none;
+}
+.cm-http-play:hover {
+  text-shadow: 0 0 6px var(--success);
+}

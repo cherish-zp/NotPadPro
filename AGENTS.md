@@ -3,7 +3,7 @@
 ## 项目简介
 圣手编辑器（「圣手」系列本地工具之一，与圣手码头、圣手捕影同系列；仓库目录仍为 nodepad）是一个轻量、跨编码、支持 Markdown 预览的**本地文本编辑器**（便签 / 代码编辑）。
 技术栈：Tauri 2 + React 18 + TypeScript + zustand + CodeMirror 6 + Tailwind。
-**定位：纯本地文本编辑器。不包含远程连接（SSH）、终端、Xshell、Gitee 同步等功能，不要再引入。**
+**定位：本地文本编辑器 + 开发者工具集。内置 HTTP 请求工具（JetBrains .http 文件格式，Rust reqwest 执行，类 Postman）。不包含远程连接（SSH）、终端、Xshell、Gitee 同步等功能，不要再引入（HTTP 请求工具是内置开发者功能，属允许范围）。**
 
 品牌分层（与圣手码头一致）：用户可见名「圣手编辑器」；包内可执行名 `ShengShouBianJiQi`；identifier `com.cherish.shengshoubianjiqi`；Rust 内部包名 `novaedit` 保持不动。
 

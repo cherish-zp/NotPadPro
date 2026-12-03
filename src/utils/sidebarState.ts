@@ -1,19 +1,20 @@
-export type SidebarView = "tabs" | "files" | "search" | "git" | "tools" | "plugins";
+export type SidebarView = "tabs" | "files" | "search" | "git" | "tools" | "plugins" | "http";
 
 /** 侧边栏图标栏视图 id（不含底部设置按钮），自上而下 */
-export type RailViewId = "tabs" | "files" | "search" | "tools" | "plugins";
+export type RailViewId = "tabs" | "files" | "search" | "tools" | "plugins" | "http";
 
-/** 图标栏展示顺序：便签 → 文件 → 搜索 → 工具 → 插件 */
+/** 图标栏展示顺序：便签 → 文件 → 搜索 → 工具 → 插件 → HTTP */
 export const RAIL_VIEWS: Array<{ id: RailViewId; label: string }> = [
   { id: "tabs", label: "便签" },
   { id: "files", label: "文件" },
   { id: "search", label: "搜索" },
   { id: "tools", label: "工具" },
   { id: "plugins", label: "插件" },
+  { id: "http", label: "HTTP" },
 ];
 
 /** 内容面板 id：便签与文件是两个独立面板，不再叠加展示 */
-export type PanelView = "notes" | "tree" | "search" | "tools" | "plugins";
+export type PanelView = "notes" | "tree" | "search" | "tools" | "plugins" | "http";
 
 /**
  * 视图 → 内容面板映射。
@@ -33,6 +34,8 @@ export function resolvePanelView(view: SidebarView): PanelView {
       return "tools";
     case "plugins":
       return "plugins";
+    case "http":
+      return "http";
   }
 }
 

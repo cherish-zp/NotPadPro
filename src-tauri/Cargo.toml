@@ -1,6 +1,6 @@
 [package]
 name = "novaedit"
-version = "0.2.6"
+version = "0.2.18"
 edition = "2021"
 
 [lib]
@@ -22,5 +22,9 @@ serde = { version = "1", features = ["derive"] }
 # tauri 的 generate_context! 宏要求 serde_json 以直接依赖形式存在
 serde_json = "1"
 encoding_rs = "0.8"
+# 继承圣手捕影皮肤：解析 macOS UserDefaults 的二进制 plist
+plist = "1"
 chrono = "0.4"
 base64 = "0.22"
+# HTTP 请求执行引擎：rustls 校验 SSL，blocking 客户端配合 spawn_blocking（与 read_file 风格一致）
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "blocking"] }
