@@ -9,6 +9,7 @@ import Modal from "@/components/Common/Modal";
 import { removeNodeByPath, findTabsForDeletion, buildTargetPath, isSameOrAncestorPath, moveNodeInTree, buildMovedPath, buildFileTreeNodes, buildFolderRoot, filterHiddenPreservingRoot, filterTreeByQuery, syncFolderRoots } from "./fileTreeUtils";
 import { FILE_RENAMED_EVENT, renameTabPersisted } from "@/utils/tabRename";
 import { tabMoveBounds } from "@/utils/tabOrder";
+import { noteTabEntries } from "@/utils/noteTabs";
 import { classifyFileExtension } from "@/utils/quarantine";
 import { openPathAsTab, languageForPath } from "@/utils/openFile";
 import { useTauri } from "@/hooks/useTauri";
@@ -59,8 +60,11 @@ function NotesSection() {
   const dragState = useRef<{ index: number; startY: number; active: boolean } | null>(null);
   // 拖过的行在 pointerup 后会派发 click，置位以防误切换选中便签
   const suppressClickRef = useRef(false);
-  const tabsRef = useRef(tabs);
-  tabsRef.current = tabs;
+  // 便签列表 = 全量 tabs 去掉 HTTP 请求文件（kind==="http"，独立于便签，由 HTTP 面板管理）；
+  // entries 带 storeIndex：拖拽 reorderTabs 需要映射回 store 全量索引
+  const noteEntries = noteTabEntries(tabs);
+  const noteEntriesRef = useRef(noteEntries);
+  noteEntriesRef.current = noteEntries;
 
   // 按下便签行：记录拖拽起点（搜索过滤时列表是子集、索引与 store 不对齐，禁用拖拽）
   const handleRowPointerDown = useCallback((e: React.PointerEvent, index: number) => {
@@ -81,7 +85,7 @@ function NotesSection() {
   const handleClose = useCallback((id: string) => closeTab(id), [closeTab]);
   const handleRename = useCallback((id: string, name: string) => {
     // 关联磁盘文件的便签：磁盘文件一并重命名；失败提示且不改显示名
-    const tab = tabsRef.current.find((t) => t.id === id);
+    const tab = useTabStore.getState().tabs.find((t) => t.id === id);
     if (!tab) return;
     renameTabPersisted(tab, name).catch((err) => window.alert(`重命名失败：${err}`));
   }, []);
@@ -103,10 +107,10 @@ function NotesSection() {
       // 命中测试：指针落在哪一行（置顶区 ↔ 普通区禁止跨区，异区行跳过）
       const rows = listRef.current?.querySelectorAll<HTMLElement>("[data-tab-index]");
       if (!rows || rows.length === 0) return;
-      const srcPinned = !!tabsRef.current[st.index]?.pinned;
+      const srcPinned = !!noteEntriesRef.current[st.index]?.tab.pinned;
       let target: { index: number; pos: "above" | "below" } | null = null;
       for (let i = 0; i < rows.length; i++) {
-        if (!!tabsRef.current[i]?.pinned !== srcPinned) continue;
+        if (!!noteEntriesRef.current[i]?.tab.pinned !== srcPinned) continue;
         const rect = rows[i].getBoundingClientRect();
         if (e.clientY < rect.top + rect.height / 2) {
           target = { index: i, pos: "above" };
@@ -115,7 +119,7 @@ function NotesSection() {
       }
       if (!target) {
         for (let i = rows.length - 1; i >= 0; i--) {
-          if (!!tabsRef.current[i]?.pinned === srcPinned) {
+          if (!!noteEntriesRef.current[i]?.tab.pinned === srcPinned) {
             target = { index: i, pos: "below" };
             break;
           }
@@ -152,16 +156,19 @@ function NotesSection() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const filtered = filter
-    ? tabs.filter((t) => t.name.toLowerCase().includes(filter.toLowerCase()))
-    : tabs;
+  // 便签列表（不含 HTTP 请求文件）；filtered 保留 entry 以便渲染层拿 storeIndex
+  const filteredEntries = filter
+    ? noteEntries.filter((e) => e.tab.name.toLowerCase().includes(filter.toLowerCase()))
+    : noteEntries;
 
   // 置顶区与普通区之间的分隔线：画在「最后一张置顶便签」与「第一张普通便签」之间
   const showGroupDivider = (i: number) =>
-    i > 0 && !filtered[i].pinned && !!filtered[i - 1]?.pinned;
+    i > 0 && !filteredEntries[i].tab.pinned && !!filteredEntries[i - 1]?.tab.pinned;
 
-  // 右键菜单「上移/下移」可用性（按所在区边界钳制）
-  const menuBounds = contextMenu ? tabMoveBounds(tabs, contextMenu.tabId) : null;
+  // 右键菜单「上移/下移」可用性（按所在区边界钳制；不带搜索过滤，与原全量语义一致）
+  const menuBounds = contextMenu
+    ? tabMoveBounds(noteEntries.map((e) => e.tab), contextMenu.tabId)
+    : null;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
@@ -228,7 +235,7 @@ function NotesSection() {
 
       {/* List */}
       <div style={scrollContainerStyle} ref={listRef}>
-        {filtered.length === 0 ? (
+        {filteredEntries.length === 0 ? (
           <div style={{
             display: "flex", flexDirection: "column", alignItems: "center",
             justifyContent: "center", padding: "16px 0",
@@ -237,7 +244,7 @@ function NotesSection() {
             <span>{filter ? "没有匹配的便签" : "⌘N 新建便签"}</span>
           </div>
         ) : (
-          filtered.map((tab, i) => (
+          filteredEntries.map(({ tab }, i) => (
             <React.Fragment key={tab.id}>
               {showGroupDivider(i) && (
                 <div style={{ height: 1, background: "var(--border)", margin: "3px 10px" }} />

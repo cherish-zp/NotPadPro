@@ -1,7 +1,8 @@
 export interface Tab {
   id: string;
   name: string;
-  kind?: "file";
+  /** file=便签/普通文件（进便签列表）；http=.http 请求文件（独立于便签列表） */
+  kind?: "file" | "http";
   filePath?: string;
   content: string;
   language: string;

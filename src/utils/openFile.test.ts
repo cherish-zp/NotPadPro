@@ -112,6 +112,15 @@ describe("openPathAsTab", () => {
     expect(deps.readFile).toHaveBeenCalledWith("/tmp/hello.py", "GBK");
   });
 
+  it("打开 .http 文件：kind 为 http（独立于便签，不进便签列表）", async () => {
+    const deps = makeDeps();
+    const tab = await openPathAsTab("/tmp/http_test/a.http", deps);
+    expect(tab.language).toBe("http");
+    expect(tab.kind).toBe("http");
+    const tab2 = await openPathAsTab("/tmp/notes.rest", deps);
+    expect(tab2.kind).toBe("http");
+  });
+
   it("读取失败时向上抛错且不创建 tab（兜底由调用方决定）", async () => {
     const deps = makeDeps({
       readFile: vi.fn(async () => {

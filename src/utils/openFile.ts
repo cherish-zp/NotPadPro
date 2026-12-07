@@ -70,7 +70,18 @@ export async function openPathAsTab(path: string, deps: OpenFileDeps): Promise<T
   const name = path.split(/[\\/]/).pop() || path;
   const language = languageForPath(path);
   const { content, encoding, lineCount, lineEnding } = await loadFileContent(path, deps);
+  // .http/.rest 请求文件 kind 标记为 http：便签列表（noteTabEntries）会过滤它们，
+  // 请求文件独立于便签管理（由 HTTP 面板的文件树打开/关闭）
   return useTabStore
     .getState()
-    .addTab({ name, filePath: path, content, encoding, language, lineCount, lineEnding });
+    .addTab({
+      name,
+      filePath: path,
+      content,
+      encoding,
+      language,
+      lineCount,
+      lineEnding,
+      kind: language === "http" ? "http" : "file",
+    });
 }
