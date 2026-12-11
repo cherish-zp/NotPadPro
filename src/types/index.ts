@@ -89,7 +89,7 @@ export interface Command {
   icon?: string;
 }
 
-export type SkinId = "default" | "pink";
+export type SkinId = "default" | "pink" | "starryFlow";
 
 /** 流光背景（圣手捕影同款）皮肤选择：inherit=跟随捕影（背景统一），random=每次随机，none=关闭 */
 export type BackdropSkin = "inherit" | "random" | "none" | import("@/utils/skin/types").SkinThemeID;

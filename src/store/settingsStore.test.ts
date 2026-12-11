@@ -128,7 +128,7 @@ describe("loadSettings 设置结构版本迁移", () => {
   it("saveSettings 写盘带上 settingsVersion，之后用户的选择不再被迁移改写", () => {
     useSettingsStore.getState().saveSettings();
     const saved = JSON.parse(localStorage.getItem("novaedit-settings")!);
-    expect(saved.settingsVersion).toBe(1);
+    expect(saved.settingsVersion).toBe(2);
   });
 
   it("backdropSkin：旧数据缺失字段拿默认 inherit；updateSetting 生效并写盘", () => {
@@ -153,5 +153,25 @@ describe("loadSettings 设置结构版本迁移", () => {
     useSettingsStore.getState().saveSettings();
     const saved = JSON.parse(localStorage.getItem("novaedit-settings")!);
     expect(saved.httpRootDir).toBe("/tmp/http-workspace");
+  });
+
+  it("v1→v2 迁移：旧默认皮肤 default 自动升级到 starryFlow", () => {
+    stubDoc();
+    localStorage.setItem(
+      "novaedit-settings",
+      JSON.stringify({ fontSize: 14, skin: "default", settingsVersion: 1 })
+    );
+    useSettingsStore.getState().loadSettings();
+    expect(useSettingsStore.getState().skin).toBe("starryFlow");
+  });
+
+  it("v1→v2 迁移：用户显式选过 pink 保持不变", () => {
+    stubDoc();
+    localStorage.setItem(
+      "novaedit-settings",
+      JSON.stringify({ fontSize: 14, skin: "pink", settingsVersion: 1 })
+    );
+    useSettingsStore.getState().loadSettings();
+    expect(useSettingsStore.getState().skin).toBe("pink");
   });
 });

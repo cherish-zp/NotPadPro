@@ -1,4 +1,12 @@
-import React, { useEffect, useMemo, useState, type CSSProperties } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactElement,
+} from "react";
 import type { SkinBackdropSpec, SkinBlob, SkinMeteor, SkinRing } from "@/utils/skin/types";
 
 /**
@@ -32,6 +40,7 @@ const STATIC_CSS = `
 }
 @keyframes skin-twinkle { from { opacity: 0.18; } to { opacity: 0.72; } }
 @keyframes skin-drift { from { translate: 0 0; } to { translate: var(--dx, 0) var(--dy, 0); } }
+@keyframes skin-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .skin-flow, .skin-flow * { animation: none !important; }
 }
@@ -290,18 +299,30 @@ function Decoration({ spec }: { spec: SkinBackdropSpec }) {
   );
 }
 
+/** 动态 keyframes（环 morph + 流星），随 spec 注入；单层背景各自需要其 spec 的关键帧 */
+function buildDynamicCss(spec: SkinBackdropSpec): string {
+  const parts: string[] = [];
+  (spec.rings ?? []).forEach((r, i) => parts.push(ringKeyframes(r, i)));
+  if (spec.decoration?.type === "meteors") {
+    spec.decoration.meteors.forEach((m, i) => parts.push(meteorKeyframes(m, i)));
+  }
+  return parts.join("\n");
+}
+
 export default function FlowingGlass({ spec }: { spec: SkinBackdropSpec }) {
-  const dynamicCss = useMemo(() => {
-    const parts: string[] = [];
-    (spec.rings ?? []).forEach((r, i) => parts.push(ringKeyframes(r, i)));
-    if (spec.decoration?.type === "meteors") {
-      spec.decoration.meteors.forEach((m, i) => parts.push(meteorKeyframes(m, i)));
-    }
-    return parts.join("\n");
-  }, [spec]);
+  // —— 换肤交叉过渡：spec 变化时旧背景 0.35s 淡出、新背景即时呈现，禁止瞬切 ——
+  const [displaySpec, setDisplaySpec] = useState<SkinBackdropSpec>(spec);
+  const [fadingOut, setFadingOut] = useState<SkinBackdropSpec | null>(null);
+  useEffect(() => {
+    if (spec === displaySpec) return;
+    setFadingOut(displaySpec);
+    setDisplaySpec(spec);
+    const timer = window.setTimeout(() => setFadingOut(null), 400);
+    return () => window.clearTimeout(timer);
+  }, [spec, displaySpec]);
 
   // 幻彩流光调色板轮换：每 8s 切换、1.2s 交叉淡化（双层预渲染换色，opacity 过渡）
-  const palettes = spec.rotatingPalettes;
+  const palettes = displaySpec.rotatingPalettes;
   const crossFade = !!palettes && palettes.length > 1;
   const [rot, setRot] = useState(() => ({
     cursor: 0,
@@ -326,35 +347,157 @@ export default function FlowingGlass({ spec }: { spec: SkinBackdropSpec }) {
     return () => clearInterval(id);
   }, [crossFade, palettes]);
 
-  const fieldBlobs = spec.blobs.filter((b) => b.inField);
-  const plainBlobs = spec.blobs.filter((b) => !b.inField);
-  const flowBlobs = fieldBlobs.filter((b) => b.isFlow);
-  const staticFieldBlobs = fieldBlobs.filter((b) => !b.isFlow);
-  const hasField = fieldBlobs.length > 0 || (spec.rings?.length ?? 0) > 0;
+  // —— 鼠标涌动（Hover Surge）：窗口内移动 → 背景动画加速 1.6×，0.9s 无动作回落 1× ——
+  // 根 div 为 pointerEvents:none，收不到鼠标事件，故统一挂在 window 上（useEffect 注册/清理）
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const lastMoveRef = useRef(0);
+  const surgeTimeoutRef = useRef<number | null>(null);
 
-  // 流光团渲染：crossFade 时双层（可见层 front 色 / 隐藏层预载下一套色）
-  const renderFlow = (layerColors?: [string, string, string]) =>
-    flowBlobs.map((b, i) => <Blob key={i} b={b} override={layerColors?.[i % 3]} />);
+  const setAllPlaybackRate = useCallback((rate: number) => {
+    const root = rootRef.current;
+    if (!root) return;
+    root.querySelectorAll("*").forEach((el) => {
+      if (el instanceof HTMLElement) {
+        // happy-dom 等环境无 getAnimations，整体防御；单实例也再包一层
+        try {
+          el.getAnimations().forEach((anim) => {
+            try {
+              anim.updatePlaybackRate(rate);
+            } catch {
+              /* 单个动画不支持 updatePlaybackRate */
+            }
+          });
+        } catch {
+          /* getAnimations 不可用 */
+        }
+      }
+    });
+  }, []);
 
-  const vignette = spec.vignette
-    ? `linear-gradient(to bottom, ${spec.vignette
-        .map((a, i) => `rgba(8, 7, 22, ${a}) ${[0, 24, 48, 64, 100][i]}%`)
-        .join(", ")})`
-    : undefined;
+  const handleMouseMove = useCallback(() => {
+    const now = Date.now();
+    if (now - lastMoveRef.current < 250) return; // 节流 250ms
+    lastMoveRef.current = now;
 
-  const fieldMaskStyle = spec.fieldMask
-    ? (() => {
-        const s1 = (spec.fieldMask.inner + spec.fieldMask.fade * 0.4) * 100;
-        const s2 = (spec.fieldMask.inner + spec.fieldMask.fade) * 100;
-        const m = `radial-gradient(circle at center, #000 0vmax, #000 ${fmt3(s1)}vmax, transparent ${fmt3(
-          s2
-        )}vmax)`;
-        return { maskImage: m, WebkitMaskImage: m };
-      })()
-    : undefined;
+    setAllPlaybackRate(1.6); // 加速所有正在运行的动画
+
+    // 0.9s 无动作后回落到 1×
+    if (surgeTimeoutRef.current) window.clearTimeout(surgeTimeoutRef.current);
+    surgeTimeoutRef.current = window.setTimeout(() => {
+      setAllPlaybackRate(1.0);
+      surgeTimeoutRef.current = null;
+    }, 900);
+  }, [setAllPlaybackRate]);
+
+  useEffect(() => {
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      if (surgeTimeoutRef.current) window.clearTimeout(surgeTimeoutRef.current);
+    };
+  }, [handleMouseMove]);
+
+  // —— 单层背景渲染（base → field → plain blobs → decoration → vignette），供当前层与淡出层复用 ——
+  const renderBackdrop = (s: SkinBackdropSpec): ReactElement => {
+    const fieldBlobs = s.blobs.filter((b) => b.inField);
+    const plainBlobs = s.blobs.filter((b) => !b.inField);
+    const flowBlobs = fieldBlobs.filter((b) => b.isFlow);
+    const staticFieldBlobs = fieldBlobs.filter((b) => !b.isFlow);
+    const hasField = fieldBlobs.length > 0 || (s.rings?.length ?? 0) > 0;
+
+    const specPalettes = s.rotatingPalettes;
+    const specCrossFade = !!specPalettes && specPalettes.length > 1;
+    // 流光团渲染：crossFade 时双层（可见层 front 色 / 隐藏层预载下一套色）
+    const renderFlow = (layerColors?: [string, string, string]) =>
+      flowBlobs.map((b, i) => <Blob key={i} b={b} override={layerColors?.[i % 3]} />);
+
+    const vignette = s.vignette
+      ? `linear-gradient(to bottom, ${s.vignette
+          .map((a, i) => `rgba(8, 7, 22, ${a}) ${[0, 24, 48, 64, 100][i]}%`)
+          .join(", ")})`
+      : undefined;
+
+    const fieldMaskStyle = s.fieldMask
+      ? (() => {
+          const s1 = (s.fieldMask.inner + s.fieldMask.fade * 0.4) * 100;
+          const s2 = (s.fieldMask.inner + s.fieldMask.fade) * 100;
+          const m = `radial-gradient(circle at center, #000 0vmax, #000 ${fmt3(
+            s1
+          )}vmax, transparent ${fmt3(s2)}vmax)`;
+          return { maskImage: m, WebkitMaskImage: m };
+        })()
+      : undefined;
+
+    return (
+      <>
+        {/* 底渐变：左下 → 右上 */}
+        <div
+          data-part="base"
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `linear-gradient(45deg, ${s.baseColors[0]}, ${s.baseColors[1]})`,
+          }}
+        />
+        {/* field 遮罩容器：inField 光斑 + 彩环（边缘消融） */}
+        {hasField && (
+          <div data-part="field" style={{ position: "absolute", inset: 0, ...fieldMaskStyle }}>
+            {(s.rings ?? []).map((r, i) => (
+              <Ring key={i} r={r} idx={i} />
+            ))}
+            {staticFieldBlobs.map((b, i) => (
+              <Blob key={i} b={b} />
+            ))}
+            {specCrossFade && flowBlobs.length > 0 ? (
+              <>
+                {/* 可见层：当前调色板 */}
+                <div
+                  data-part="palette-group"
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    opacity: rot.front === "a" ? 1 : 0,
+                    transition: "opacity 1.2s ease",
+                  }}
+                >
+                  {renderFlow(rot.front === "a" ? rot.a : rot.b)}
+                </div>
+                {/* 隐藏层：预载下一套调色板，切换时交叉淡入 */}
+                <div
+                  data-part="palette-group"
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    opacity: rot.front === "a" ? 0 : 1,
+                    transition: "opacity 1.2s ease",
+                  }}
+                >
+                  {renderFlow(rot.front === "a" ? rot.b : rot.a)}
+                </div>
+              </>
+            ) : (
+              flowBlobs.map((b, i) => <Blob key={i} b={b} />)
+            )}
+          </div>
+        )}
+        {/* 普通光斑（不受 field 遮罩） */}
+        {plainBlobs.map((b, i) => (
+          <Blob key={i} b={b} />
+        ))}
+        <Decoration spec={s} />
+        {vignette && (
+          <div data-part="vignette" style={{ position: "absolute", inset: 0, background: vignette }} />
+        )}
+      </>
+    );
+  };
+
+  const dynamicCss = useMemo(() => buildDynamicCss(displaySpec), [displaySpec]);
+  const fadeOutCss = useMemo(() => (fadingOut ? buildDynamicCss(fadingOut) : ""), [fadingOut]);
 
   return (
     <div
+      ref={rootRef}
       className="skin-flow"
       style={{
         position: "fixed",
@@ -365,63 +508,27 @@ export default function FlowingGlass({ spec }: { spec: SkinBackdropSpec }) {
         background: "var(--bg-primary)",
       }}
     >
-      <style dangerouslySetInnerHTML={{ __html: STATIC_CSS + "\n" + dynamicCss }} />
-      {/* 底渐变：左下 → 右上 */}
-      <div
-        data-part="base"
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: `linear-gradient(45deg, ${spec.baseColors[0]}, ${spec.baseColors[1]})`,
+      <style
+        dangerouslySetInnerHTML={{
+          __html: STATIC_CSS + "\n" + dynamicCss + (fadeOutCss ? "\n" + fadeOutCss : ""),
         }}
       />
-      {/* field 遮罩容器：inField 光斑 + 彩环（边缘消融） */}
-      {hasField && (
-        <div data-part="field" style={{ position: "absolute", inset: 0, ...fieldMaskStyle }}>
-          {(spec.rings ?? []).map((r, i) => (
-            <Ring key={i} r={r} idx={i} />
-          ))}
-          {staticFieldBlobs.map((b, i) => (
-            <Blob key={i} b={b} />
-          ))}
-          {crossFade && flowBlobs.length > 0 ? (
-            <>
-              {/* 可见层：当前调色板 */}
-              <div
-                data-part="palette-group"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  opacity: rot.front === "a" ? 1 : 0,
-                  transition: "opacity 1.2s ease",
-                }}
-              >
-                {renderFlow(rot.front === "a" ? rot.a : rot.b)}
-              </div>
-              {/* 隐藏层：预载下一套调色板，切换时交叉淡入 */}
-              <div
-                data-part="palette-group"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  opacity: rot.front === "a" ? 0 : 1,
-                  transition: "opacity 1.2s ease",
-                }}
-              >
-                {renderFlow(rot.front === "a" ? rot.b : rot.a)}
-              </div>
-            </>
-          ) : (
-            flowBlobs.map((b, i) => <Blob key={i} b={b} />)
-          )}
+      {/* 当前皮肤（底层，正常呈现） */}
+      {renderBackdrop(displaySpec)}
+      {/* 旧皮肤（顶层，0.35s 淡出揭示新背景；减弱动态效果下降级为即时消失） */}
+      {fadingOut && (
+        <div
+          data-part="fade-layer"
+          style={{
+            position: "absolute",
+            inset: 0,
+            opacity: 0,
+            animation: "skin-fade-out 0.35s ease forwards",
+          }}
+        >
+          {renderBackdrop(fadingOut)}
         </div>
       )}
-      {/* 普通光斑（不受 field 遮罩） */}
-      {plainBlobs.map((b, i) => (
-        <Blob key={i} b={b} />
-      ))}
-      <Decoration spec={spec} />
-      {vignette && <div data-part="vignette" style={{ position: "absolute", inset: 0, background: vignette }} />}
     </div>
   );
 }

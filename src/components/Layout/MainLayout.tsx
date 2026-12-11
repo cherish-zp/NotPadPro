@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState, useRef, useEffect } from "react";
 import { useEditorStore } from "@/store/editorStore";
 import { useSettingsStore } from "@/store/settingsStore";
+import { useTabStore } from "@/store/tabStore";
 import { backgroundToCssUrl } from "@/utils/background";
 import { SKIN_SPECS } from "@/utils/skin/skinPlans";
 import { resolveBackdropSkin } from "@/utils/skin/backdropResolve";
@@ -15,6 +16,7 @@ import TitleBar from "./TitleBar";
 import StatusBar from "./StatusBar";
 import BackgroundLayer from "./BackgroundLayer";
 import FlowingGlass from "./FlowingGlass";
+import StarryFlowBackdrop from "./StarryFlowBackdrop";
 import EditorContainer from "@/components/Editor/EditorContainer";
 import FindReplace from "@/components/Search/FindReplace";
 import DiffView from "@/components/Diff/DiffView";
@@ -38,6 +40,10 @@ export default function MainLayout() {
   const backgroundBlur = useSettingsStore((s) => s.backgroundBlur);
   const backdropSkin = useSettingsStore((s) => s.backdropSkin);
   const hasImage = !!backgroundImage;
+  const isStarryFlow = skin === "starryFlow";
+  // 大文件降级：活动标签内容超过 500KB 时关闭背景动画，保证编辑流畅
+  const activeTab = useTabStore.getState().tabs.find((t) => t.id === useTabStore.getState().activeTabId);
+  const animated = !activeTab?.content || activeTab.content.length < 500_000;
   // 流光背景（圣手捕影同款）：继承模式默认跟随捕影当前皮肤（背景统一）。
   // 继承结果异步加载（有模块缓存则同步命中），未安装捕影回落 aurora。
   const [inherited, setInherited] = useState<InheritedSkin | null>(getCachedInheritedSkin());
@@ -119,13 +125,15 @@ export default function MainLayout() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100vw", height: "100vh", overflow: "hidden", background: "transparent" }}>
-      {/* 背景层（fixed 全屏，位于内容之下）：背景图优先；无图时按 backdropSkin 渲染
-          圣手捕影同款流光背景（继承模式跟随捕影；none 时透出 pink 渐变/主题底色） */}
+      {/* 背景层（fixed 全屏，位于内容之下）：
+          背景图优先；星夜流心皮肤渲染 StarryFlow（80星+流星+地平线光晕）；
+          其他皮肤按 backdropSkin 渲染圣手捕影流光背景（继承模式跟随捕影） */}
       {hasImage && (
         <BackgroundLayer url={backgroundToCssUrl(backgroundImage)} dim={backgroundDim} blur={backgroundBlur} />
       )}
-      {!hasImage && effectiveSkin && <FlowingGlass spec={SKIN_SPECS[effectiveSkin]} />}
-      {!hasImage && !effectiveSkin && (
+      {!hasImage && isStarryFlow && <StarryFlowBackdrop animated={animated} />}
+      {!hasImage && !isStarryFlow && effectiveSkin && <FlowingGlass spec={SKIN_SPECS[effectiveSkin]} />}
+      {!hasImage && !isStarryFlow && !effectiveSkin && (
         <div style={{ position: "fixed", inset: 0, zIndex: -1, background: skin === "pink" ? "linear-gradient(168deg, #FFF7FA 0%, #FFE9F2 55%, #FFDFEA 100%)" : "var(--bg-primary)" }} />
       )}
 
@@ -149,16 +157,19 @@ export default function MainLayout() {
           </div>
         )}
 
-        {/* Resize handle */}
+        {/* Resize handle：星夜流心皮肤时加流光竖条动画 */}
         {sidebarVisible && (
           <div
             onMouseDown={handleMouseDown}
+            className={isStarryFlow ? "resizer-streak" : undefined}
             style={{
               width: 4, cursor: "col-resize", flexShrink: 0,
               background: isResizing ? "var(--accent)" : "transparent",
               transition: isResizing ? "none" : "background 0.2s ease",
               borderRadius: 2,
               zIndex: 20,
+              position: "relative",
+              overflow: "hidden",
             }}
             onMouseEnter={(e) => { if (!isResizing) e.currentTarget.style.background = "var(--border-strong)"; }}
             onMouseLeave={(e) => { if (!isResizing) e.currentTarget.style.background = "transparent"; }}

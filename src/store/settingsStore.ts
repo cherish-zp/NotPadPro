@@ -6,7 +6,7 @@ const SETTINGS_KEY = "novaedit-settings";
 // 设置结构版本：loadSettings 依赖它区分「旧系统默认值」与「用户主动选择」。
 // 新增设置项且默认值与旧版默认不同时，必须 +1 并在 loadSettings 里做迁移，
 // 否则旧数据里的旧默认会覆盖新默认（showLineEndings 就吃过这个亏）。
-const SETTINGS_VERSION = 1;
+const SETTINGS_VERSION = 2;
 
 interface SettingsStore extends AppSettings {
   updateSetting: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
@@ -16,8 +16,8 @@ interface SettingsStore extends AppSettings {
 }
 
 const DEFAULTS: AppSettings = {
-  theme: "light",
-  skin: "default",
+  theme: "dark",
+  skin: "starryFlow",
   backgroundImage: "",
   backgroundDim: 0.45,
   backgroundBlur: 0,
@@ -112,6 +112,15 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
         if (raw.settingsVersion === undefined) {
           delete raw.showLineEndings;
           raw.settingsVersion = SETTINGS_VERSION;
+        }
+        // v1 → v2：默认皮肤从 "default" 换为 "starryFlow"（星夜流心）。
+        // 旧版本没主动选过皮肤的用户（skin === "default"）自动升级到星夜流心；
+        // 显式选过 pink 的用户保持不变。
+        if ((raw.settingsVersion as number) < 2) {
+          if (raw.skin === "default") {
+            raw.skin = "starryFlow";
+          }
+          raw.settingsVersion = 2;
         }
         set({ ...DEFAULTS, ...parsed });
         applyTheme(parsed.theme || DEFAULTS.theme);
@@ -210,7 +219,15 @@ function applyAccentColor(color: string) {
 function applySkin(skin: string, accentColor: string) {
   const root = document.documentElement;
   root.classList.toggle("skin-pink", skin === "pink");
+  root.classList.toggle("skin-starry-flow", skin === "starryFlow");
   if (skin === "pink") {
+    // 少女粉皮肤接管强调色，清掉 applyAccentColor 写的内联变量
+    root.style.removeProperty("--accent");
+    root.style.removeProperty("--accent-hover");
+    root.style.removeProperty("--selection");
+    root.style.removeProperty("--accent-glow");
+  } else if (skin === "starryFlow") {
+    // 星夜流心皮肤同样接管强调色，让 .skin-starry-flow 的 token 生效
     root.style.removeProperty("--accent");
     root.style.removeProperty("--accent-hover");
     root.style.removeProperty("--selection");
