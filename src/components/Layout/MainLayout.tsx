@@ -126,14 +126,15 @@ export default function MainLayout() {
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100vw", height: "100vh", overflow: "hidden", background: "transparent" }}>
       {/* 背景层（fixed 全屏，位于内容之下）：
-          背景图优先；星夜流心皮肤渲染 StarryFlow（80星+流星+地平线光晕）；
-          其他皮肤按 backdropSkin 渲染圣手捕影流光背景（继承模式跟随捕影） */}
+          背景图优先；backdropSkin 选了具体流光皮肤时渲染 FlowingGlass（9 种可切换）；
+          backdropSkin 为 none 且皮肤是星夜流心时渲染 StarryFlow（星空+流星）；
+          否则回落纯色/粉色渐变 */}
       {hasImage && (
         <BackgroundLayer url={backgroundToCssUrl(backgroundImage)} dim={backgroundDim} blur={backgroundBlur} />
       )}
-      {!hasImage && isStarryFlow && <StarryFlowBackdrop animated={animated} />}
-      {!hasImage && !isStarryFlow && effectiveSkin && <FlowingGlass spec={SKIN_SPECS[effectiveSkin]} />}
-      {!hasImage && !isStarryFlow && !effectiveSkin && (
+      {!hasImage && effectiveSkin && <FlowingGlass spec={SKIN_SPECS[effectiveSkin]} />}
+      {!hasImage && !effectiveSkin && isStarryFlow && <StarryFlowBackdrop animated={animated} />}
+      {!hasImage && !effectiveSkin && !isStarryFlow && (
         <div style={{ position: "fixed", inset: 0, zIndex: -1, background: skin === "pink" ? "linear-gradient(168deg, #FFF7FA 0%, #FFE9F2 55%, #FFDFEA 100%)" : "var(--bg-primary)" }} />
       )}
 

@@ -143,7 +143,7 @@ export default function SettingsPanel() {
               </SettingRow>
               <SettingRow label="界面皮肤">
                 <div style={{ display: "flex", gap: 8 }}>
-                  {(["default", "pink"] as const).map((sk) => (
+                  {(["starryFlow", "default", "pink"] as const).map((sk) => (
                     <button key={sk} onClick={() => settings.updateSetting("skin", sk)}
                       style={{
                         padding: "6px 16px", borderRadius: 8, fontSize: 13,
@@ -151,7 +151,7 @@ export default function SettingsPanel() {
                         color: settings.skin === sk ? "var(--bg-primary)" : "var(--text-primary)",
                         cursor: "pointer",
                       }}>
-                      {{ default: "默认", pink: "少女粉 🌸" }[sk]}
+                      {{ starryFlow: "星夜流心 ✨", default: "默认", pink: "少女粉 🌸" }[sk]}
                     </button>
                   ))}
                 </div>
