@@ -1,67 +1,101 @@
 import type { CSSProperties } from "react";
 
 /**
- * 圣手运河「星夜流心」背景层。
+ * 圣手运河「星夜流心」背景层 — 1:1 复刻 shengShouYunHe 的
+ * StarryFlowBackdrop.vue + theme-starry-flow.css 的视觉参数。
  *
- * 纯 CSS + 内联 style 实现的 fixed 全屏背景：
- * 宇宙渐变底色 + 底部地平线光晕 + 80 颗星（JSX map）+ 8 条流星。
+ * 层级（从底到顶）：宇宙渐变底色 → 地平线光晕（::before 等效）→ 80 颗星 → 8 条流星
  *
  * WKWebView 兼容要点：
- * - 星星必须用 JSX map 渲染真实 DOM span，禁止 appendChild / dangerouslySetInnerHTML；
- * - 禁止 radial-gradient(circle Xpx at ...) 画星点，改用固定尺寸 span + border-radius: 50%；
- * - 位置用黄金比例低差异序列确定性生成，同参数渲染一致。
+ * - 星星必须用 JSX map 渲染真实 DOM span，禁止 appendChild；
+ * - 禁止 radial-gradient(circle Xpx at Xpx Xpx) 画星点，改用固定尺寸 span + border-radius:50%。
  */
 
 const STAR_COUNT = 80;
 const METEOR_COUNT = 8;
 
-/** 黄金比例低差异序列（同 i 必同出） */
-function starPos(i: number): {
-  x: number;
-  y: number;
+/**
+ * 星星参数：三档大小/亮度/颜色，概率分布与原版一致。
+ * 原版用 Math.random()，这里用黄金比例低差异序列保证确定性渲染一致。
+ */
+function starParams(i: number): {
+  left: string;
+  top: string;
   size: number;
-  opacity: number;
+  background: string;
+  boxShadow: string;
+  baseOpacity: number;
   duration: number;
   delay: number;
 } {
-  const x = ((i * 0.6180339887 + 0.13 * (i % 5)) % 1) * 100;
-  const y = ((i * 0.6180339887 * 1.37 + 0.29 * (i % 3)) % 1) * 100;
-  const sizeTier = i % 3; // 0=小, 1=中, 2=大
-  const size = [3, 4, 5][sizeTier];
-  const opacity = [0.3, 0.5, 0.8][sizeTier];
-  const duration = 4 + (i % 9) * 0.8;
-  const delay = (i % 7) * 1.3;
-  return { x, y, size, opacity, duration, delay };
+  const left = `${(((i * 0.6180339887 + 0.13 * (i % 5)) % 1) * 100).toFixed(2)}%`;
+  const top = `${(((i * 0.6180339887 * 1.37 + 0.29 * (i % 3)) % 1) * 100).toFixed(2)}%`;
+  // 三档：r<0.7 小星(1px)、0.7≤r<0.9 中星(1.5px)、r≥0.9 亮星(2.5px)
+  const r = ((i * 0.6180339887 + 0.07 * (i % 7)) % 1);
+  let size: number;
+  let background: string;
+  let boxShadow: string;
+  if (r < 0.7) {
+    size = 1;
+    background = "rgba(255,255,255,0.8)";
+    boxShadow = "none";
+  } else if (r < 0.9) {
+    size = 1.5;
+    background = "#dbe4ff";
+    boxShadow = "none";
+  } else {
+    size = 2.5;
+    background = "#ffffff";
+    boxShadow = "0 0 4px rgba(255,255,255,0.8)";
+  }
+  // 基础透明度 0.3~1.0（确定性伪随机）
+  const baseOpacity = 0.3 + (((i * 0.6180339887 * 2.1) % 1) * 0.7);
+  // twinkle 时长 3~7s，delay 0~3s（与原版一致）
+  const duration = 3 + (((i * 0.6180339887 * 3.7) % 1) * 4);
+  const delay = (((i * 0.6180339887 * 5.3) % 1) * 3);
+  return { left, top, size, background, boxShadow, baseOpacity, duration, delay };
 }
 
-function meteorConfig(i: number): {
-  startX: number;
-  startY: number;
+/** 8 条流星的精确位置/尺寸/时序（1:1 复刻原版 nth-child 参数） */
+const METEORS: Array<{
+  top: string;
+  left: string;
+  width: number;
+  height: number;
   duration: number;
   delay: number;
-} {
-  const startX = 20 + ((i * 0.6180339887) % 1) * 70; // 20%-90% from left
-  const startY = 5 + ((i * 0.6180339887 * 1.37) % 1) * 30; // 5%-35% from top
-  const duration = 5 + (i % 4) * 1.5;
-  const delay = i * 0.9;
-  return { startX, startY, duration, delay };
-}
+}> = [
+  { top: "5%",  left: "85%",  width: 160, height: 2,   duration: 5,   delay: 0 },
+  { top: "15%", left: "70%",  width: 120, height: 1.5, duration: 6.5, delay: 1.8 },
+  { top: "8%",  left: "95%",  width: 180, height: 2.5, duration: 4.5, delay: 3.2 },
+  { top: "25%", left: "60%",  width: 100, height: 1.5, duration: 7,   delay: 0.8 },
+  { top: "35%", left: "90%",  width: 140, height: 2,   duration: 5.5, delay: 4.5 },
+  { top: "12%", left: "50%",  width: 110, height: 1.5, duration: 8,   delay: 2.5 },
+  { top: "40%", left: "78%",  width: 150, height: 2,   duration: 6,   delay: 5.5 },
+  { top: "20%", left: "100%", width: 130, height: 2,   duration: 7.5, delay: 3.8 },
+];
 
-/** keyframes 在 index.css 尚未定义时由组件自带，保证自包含可运行 */
+/** keyframes 与原版 1:1 对齐 */
 const KEYFRAME_STYLE = `
-@keyframes star-twinkle {
-  0%, 100% { opacity: var(--star-min, 0.3); }
-  50% { opacity: var(--star-max, 0.9); }
-}
-@keyframes horizon-breath {
-  0%, 100% { opacity: 0.65; transform: translateX(-50%) scale(1); }
-  50% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+@keyframes twinkle {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50%      { opacity: 1;   transform: scale(1.2); }
 }
 @keyframes meteor-fall {
-  0% { opacity: 0; transform: rotate(-35deg) translateX(0); }
-  8% { opacity: 1; }
-  70% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(-35deg) translateX(-900px); }
+  0%   { opacity: 0; transform: translate(0, 0) rotate(-35deg); }
+  10%  { opacity: 1; }
+  75%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-700px, 490px) rotate(-35deg); }
+}
+@keyframes horizon-breath {
+  0%, 100% { opacity: 0.75; }
+  50%      { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-part="meteor"], [data-part="horizon-glow"], [data-part="star"] {
+    animation: none !important;
+  }
+  [data-part="meteor"] { opacity: 0; }
 }
 `;
 
@@ -75,81 +109,99 @@ export default function StarryFlowBackdrop({
 }: StarryFlowBackdropProps) {
   return (
     <div
-      data-part="starry-flow-backdrop"
+      data-part="cosmos-bg"
       style={{
         position: "fixed",
         inset: 0,
         zIndex: -1,
         pointerEvents: "none",
         overflow: "hidden",
-        background:
-          "linear-gradient(180deg, #0a0e27 0%, #101638 35%, #1a2350 65%, #2a3a6e 100%)",
       }}
     >
       {animated && <style>{KEYFRAME_STYLE}</style>}
 
-      {/* 底部地平线光晕 */}
+      {/* 底色渐变 + 地平线光晕（::before 等效为独立 div） */}
       <div
-        data-part="horizon-glow"
+        data-part="cosmos-gradient"
         style={{
           position: "absolute",
-          bottom: "-180px",
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: "100vw",
-          maxWidth: "1600px",
-          height: "380px",
+          inset: 0,
           background:
-            "radial-gradient(ellipse 42% 58% at 50% 100%, rgb(170 190 255 / 0.45) 0%, rgb(150 170 255 / 0.25) 30%, rgb(130 150 255 / 0.1) 55%, transparent 75%)",
-          filter: "blur(40px)",
-          animation: animated
-            ? "horizon-breath 18s ease-in-out infinite"
-            : undefined,
+            "linear-gradient(180deg, #0a0e27 0%, #101638 35%, #1a2350 65%, #2a3a6e 100%)",
         }}
-      />
-
-      {/* 80 颗星星 */}
-      {Array.from({ length: STAR_COUNT }).map((_, i) => {
-        const { x, y, size, opacity, duration, delay } = starPos(i);
-        const starStyle: CSSProperties = {
-          position: "absolute",
-          left: `${x}%`,
-          top: `${y}%`,
-          width: `${size}px`,
-          height: `${size}px`,
-          borderRadius: "50%",
-          background: "rgb(200, 215, 255)",
-          // 静态降级时统一取中间亮度 0.5
-          opacity: animated ? opacity : 0.5,
-          animation: animated
-            ? `star-twinkle ${duration}s ease-in-out ${delay}s infinite`
-            : undefined,
-        };
-        return <span key={i} data-part="star" style={starStyle} />;
-      })}
-
-      {/* 8 条流星（仅在 animated 时渲染） */}
-      {animated &&
-        Array.from({ length: METEOR_COUNT }).map((_, i) => {
-          const { startX, startY, duration, delay } = meteorConfig(i);
-          const meteorStyle: CSSProperties = {
+      >
+        {/* 地平线光晕：底部椭圆光源 + blur(40px) + 18s 呼吸 */}
+        <div
+          data-part="horizon-glow"
+          style={{
             position: "absolute",
-            left: `${startX}%`,
-            top: `${startY}%`,
-            width: "120px",
-            height: "2px",
-            borderRadius: "2px",
+            left: "50%",
+            bottom: "-180px",
+            transform: "translateX(-50%)",
+            width: "100vw",
+            maxWidth: "1600px",
+            height: "380px",
             background:
-              "linear-gradient(90deg, rgb(255 255 255 / 0) 0%, rgb(200 215 255 / 0.25) 35%, rgb(230 240 255 / 0.65) 70%, #fff 100%)",
-            boxShadow:
-              "0 0 6px rgb(180 200 255 / 0.7), 0 0 14px rgb(140 170 255 / 0.35)",
-            transformOrigin: "right center",
-            opacity: 0,
-            animation: `meteor-fall ${duration}s linear infinite`,
-            animationDelay: `-${delay}s`,
+              "radial-gradient(ellipse 42% 58% at 50% 100%, rgb(170 190 255 / 0.45) 0%, rgb(150 170 255 / 0.25) 30%, rgb(130 150 255 / 0.1) 55%, transparent 75%)",
+            filter: "blur(40px)",
+            animation: animated
+              ? "horizon-breath 18s ease-in-out infinite"
+              : undefined,
+            opacity: animated ? undefined : 0.75,
+          }}
+        />
+      </div>
+
+      {/* 80 颗星星：三档大小/亮度/颜色，twinkle 含 scale */}
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+        {Array.from({ length: STAR_COUNT }).map((_, i) => {
+          const p = starParams(i);
+          const starStyle: CSSProperties = {
+            position: "absolute",
+            left: p.left,
+            top: p.top,
+            width: `${p.size}px`,
+            height: `${p.size}px`,
+            borderRadius: "50%",
+            background: p.background,
+            boxShadow: p.boxShadow,
+            opacity: animated ? p.baseOpacity : 0.5,
+            animation: animated
+              ? `twinkle ${p.duration.toFixed(2)}s ease-in-out ${p.delay.toFixed(2)}s infinite`
+              : undefined,
           };
-          return <span key={i} data-part="meteor" style={meteorStyle} />;
+          return <span key={i} data-part="star" style={starStyle} />;
         })}
+      </div>
+
+      {/* 8 条流星：精确位置/尺寸/时序，右上→左下 rotate(-35deg) */}
+      {animated && (
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+          {METEORS.map((m, i) => (
+            <div
+              key={i}
+              data-part="meteor"
+              style={{
+                position: "absolute",
+                top: m.top,
+                left: m.left,
+                width: `${m.width}px`,
+                height: `${m.height}px`,
+                borderRadius: "2px",
+                background:
+                  "linear-gradient(90deg, rgb(255 255 255 / 0) 0%, rgb(200 215 255 / 0.25) 35%, rgb(230 240 255 / 0.65) 70%, rgb(255 255 255 / 1) 100%)",
+                boxShadow:
+                  "0 0 6px rgb(180 200 255 / 0.7), 0 0 14px rgb(140 170 255 / 0.35)",
+                transformOrigin: "right center",
+                opacity: 0,
+                willChange: "transform, opacity",
+                pointerEvents: "none",
+                animation: `meteor-fall ${m.duration}s linear ${m.delay}s infinite`,
+              }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
