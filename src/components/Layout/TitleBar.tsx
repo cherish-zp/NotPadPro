@@ -5,6 +5,8 @@ import UpdateButton from "@/components/Update/UpdateButton";
 import { useTabStore } from "@/store/tabStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useEditorStore } from "@/store/editorStore";
+import { useStarrySkin } from "@/hooks/useStarrySkin";
+import { useRipple } from "@/components/Common/Ripple";
 import { ENCODING_LIST, LANGUAGE_LIST } from "@/utils/encoding";
 import { MIN_FONT_SIZE, MAX_FONT_SIZE } from "@/hooks/useKeyboard";
 import { useTauri } from "@/hooks/useTauri";
@@ -70,6 +72,74 @@ const captionStyle: React.CSSProperties = {
   margin: "6px 0 2px", display: "flex", alignItems: "center", gap: 6,
 };
 const groupDivider: React.CSSProperties = { flex: 1, height: 1, background: "var(--divider)" };
+
+/**
+ * 顶栏 / 设置面板内的按钮，三种形态（非星夜皮肤下内联样式的键序与改造前逐项一致）：
+ *   icon    26×26 方形图标钮（新建 / 保存 / 设置 / 字号加减）
+ *   pill    图标 + 短文案胶囊钮（Markdown 预览切换）
+ *   toggle  面板内 28×24 开关钮（自动换行 / 显示换行符）
+ *
+ * 星夜流心：挂 sf-icon-btn + 点击光波——悬停发光、按下缩放、focus 光环全由类提供，
+ * 所以不再内联 color / background、不挂悬停脚本（内联样式优先级高于类，写了就会盖掉动效）；
+ * 开启 / 选中态改挂 sf-active。其它皮肤保持原样：内联灰蓝字 + 悬停脚本铺 var(--bg-hover) 底。
+ */
+type BarShape = "icon" | "pill" | "toggle";
+
+function BarButton({
+  shape, title, onClick, children, active = false, tone = "cyan",
+}: {
+  shape: BarShape;
+  title: string;
+  onClick: () => void;
+  children: React.ReactNode;
+  /** 开启 / 选中态：其它皮肤 = 强调色字 + 悬停底；星夜流心 = sf-active 蓝紫渐变底 */
+  active?: boolean;
+  /** 星夜流心的悬停色调：极光青（默认）或星河紫 */
+  tone?: "cyan" | "purple";
+}) {
+  const starry = useStarrySkin();
+  const ripple = useRipple(starry);
+  const color = active ? "var(--accent)" : "var(--text-secondary)";
+  const background = active ? "var(--bg-hover)" : "transparent";
+  const style: React.CSSProperties =
+    shape === "icon"
+      ? {
+          display: "flex", alignItems: "center", justifyContent: "center",
+          width: 26, height: 26, borderRadius: 6,
+          color: starry ? undefined : color, background: starry ? undefined : background,
+          cursor: "pointer", flexShrink: 0,
+        }
+      : shape === "pill"
+        ? {
+            display: "flex", alignItems: "center", gap: 4, padding: "4px 8px",
+            borderRadius: 6, fontSize: 12, flexShrink: 0,
+            color: starry ? undefined : color, background: starry ? undefined : background,
+            cursor: "pointer",
+          }
+        : {
+            display: "flex", alignItems: "center", justifyContent: "center",
+            width: 28, height: 24, borderRadius: 4,
+            color: starry ? undefined : color, background: starry ? undefined : background,
+            cursor: "pointer",
+          };
+  // 胶囊钮在开启态移出后保留悬停底；其余形态移出一律还原透明（改造前即如此）
+  const leaveBackground = shape === "pill" && active ? "var(--bg-hover)" : "transparent";
+  return (
+    <button
+      className={starry ? (active ? "sf-icon-btn sf-active" : "sf-icon-btn") : undefined}
+      data-tone={starry && tone === "purple" ? "purple" : undefined}
+      onPointerDown={starry ? ripple.onPointerDown : undefined}
+      onClick={onClick}
+      title={title}
+      style={style}
+      onMouseEnter={starry ? undefined : (e) => (e.currentTarget.style.background = "var(--bg-hover)")}
+      onMouseLeave={shape === "toggle" || starry ? undefined : (e) => (e.currentTarget.style.background = leaveBackground)}
+    >
+      {children}
+      {ripple.layer}
+    </button>
+  );
+}
 
 /** ⚙ 面板·当前标签组：编码/语言/换行符/缩进（含切换编码的重读/转码逻辑，自 EditorToolbar 原样迁移） */
 function TabSettingsSection() {
@@ -182,6 +252,8 @@ export default function TitleBar() {
   const wordWrap = useSettingsStore((s) => s.wordWrap);
   const showLineEndings = useSettingsStore((s) => s.showLineEndings);
   const updateSetting = useSettingsStore((s) => s.updateSetting);
+  // 星夜流心：容器 / 按钮 / 设置面板改挂 sf- 工具类，并去掉会盖住类样式的内联值
+  const starry = useStarrySkin();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -200,23 +272,6 @@ export default function TitleBar() {
     window.dispatchEvent(new CustomEvent("novaedit:save"));
   };
 
-  const iconBtn = (icon: React.ReactNode, onClick: () => void, btnTitle: string, extra?: React.CSSProperties) => (
-    <button
-      onClick={onClick}
-      title={btnTitle}
-      style={{
-        display: "flex", alignItems: "center", justifyContent: "center",
-        width: 26, height: 26, borderRadius: 6,
-        color: "var(--text-secondary)", background: "transparent",
-        cursor: "pointer", flexShrink: 0, ...extra,
-      }}
-      onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-hover)")}
-      onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-    >
-      {icon}
-    </button>
-  );
-
   const fontSizeOptions = [];
   for (let i = MIN_FONT_SIZE; i <= MAX_FONT_SIZE; i++) {
     fontSizeOptions.push({ value: String(i), label: `${i}px` });
@@ -225,23 +280,26 @@ export default function TitleBar() {
   return (
     <div
       data-tauri-drag-region=""
+      className={starry ? "sf-titlebar" : undefined}
       style={{
         display: "flex", alignItems: "center", height: 40, flexShrink: 0,
         paddingLeft: IS_MAC ? 0 : 12, paddingRight: IS_MAC ? 8 : 0,
-        background: "var(--glass-bg)",
-        WebkitBackdropFilter: "var(--glass-blur)",
-        backdropFilter: "var(--glass-blur)",
-        borderBottom: "0.5px solid var(--border)",
+        background: starry ? undefined : "var(--glass-bg)",
+        WebkitBackdropFilter: starry ? undefined : "var(--glass-blur)",
+        backdropFilter: starry ? undefined : "var(--glass-blur)",
+        borderBottom: starry ? undefined : "0.5px solid var(--border)",
+        // position 必须保留：星夜流心的星云流动伪元素靠它定位
         position: "relative", zIndex: 100, userSelect: "none",
       }}
     >
       {/* macOS 红绿灯保留区（不可放可点元素） */}
       {IS_MAC && <div data-tauri-drag-region="" style={{ width: 78, flexShrink: 0 }} />}
 
-      {/* 标题：当前标签名 / 应用名 */}
+      {/* 标题：当前标签名 / 应用名（星夜流心下文字带投影，在流动星云上保持清晰） */}
       <span
         data-tauri-drag-region=""
         title={title}
+        className={starry ? "sf-text-shadow" : undefined}
         style={{
           maxWidth: "40%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           fontSize: 12.5, fontWeight: 600, letterSpacing: "-0.01em",
@@ -254,57 +312,53 @@ export default function TitleBar() {
       {/* 中间纯拖拽区 */}
       <div data-tauri-drag-region="" style={{ flex: 1 }} />
 
-      {/* 右侧动作区 */}
+      {/* 右侧动作区（图标钮的悬停色调在极光青 / 星河紫之间交替） */}
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-        {iconBtn(<Plus size={15} style={{ color: "var(--accent)" }} />, () => addTab(), "新建便签 (⌘N)")}
+        <BarButton shape="icon" title="新建便签 (⌘N)" onClick={() => addTab()}>
+          <Plus size={15} style={{ color: "var(--accent)" }} />
+        </BarButton>
 
         {isMarkdown && (
-          <button
-            onClick={toggleMarkdownPreview}
+          <BarButton
+            shape="pill"
+            tone="purple"
             title={markdownPreviewVisible ? "返回编辑模式" : "切换到预览模式"}
-            style={{
-              display: "flex", alignItems: "center", gap: 4, padding: "4px 8px",
-              borderRadius: 6, fontSize: 12, flexShrink: 0,
-              color: markdownPreviewVisible ? "var(--accent)" : "var(--text-secondary)",
-              background: markdownPreviewVisible ? "var(--bg-hover)" : "transparent",
-              cursor: "pointer",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-hover)")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = markdownPreviewVisible ? "var(--bg-hover)" : "transparent")}
+            onClick={toggleMarkdownPreview}
+            active={markdownPreviewVisible}
           >
             {markdownPreviewVisible ? <EyeOff size={14} /> : <Eye size={14} />}
             <span style={{ fontSize: 11 }}>{markdownPreviewVisible ? "编辑" : "预览"}</span>
-          </button>
+          </BarButton>
         )}
 
         <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
           {dirty && (
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--warning)", flexShrink: 0 }} title="未保存" />
           )}
-          {iconBtn(<Save size={15} />, handleSave, "保存 (⌘S)")}
+          <BarButton shape="icon" tone="purple" title="保存 (⌘S)" onClick={handleSave}>
+            <Save size={15} />
+          </BarButton>
         </div>
 
         <UpdateButton />
 
         {/* ⚙ 折叠面板：低频设置（当前标签 + 全局） */}
         <div ref={menuRef} style={{ position: "relative", flexShrink: 0 }}>
-          {iconBtn(
-            <Settings2 size={15} />,
-            () => setMenuOpen((v) => !v),
-            "编辑设置",
-            menuOpen ? { color: "var(--accent)", background: "var(--bg-hover)" } : undefined
-          )}
+          <BarButton shape="icon" title="编辑设置" onClick={() => setMenuOpen((v) => !v)} active={menuOpen}>
+            <Settings2 size={15} />
+          </BarButton>
           {menuOpen && (
             <div
+              className={starry ? "sf-glass-card sf-enter" : undefined}
               style={{
                 position: "absolute", top: "100%", right: 0, marginTop: 6,
                 width: 300, padding: "8px 14px 12px",
-                background: "var(--glass-bg-strong)",
-                WebkitBackdropFilter: "var(--glass-blur)",
-                backdropFilter: "var(--glass-blur)",
-                border: "0.5px solid var(--border-strong)",
-                borderRadius: 10, boxShadow: "var(--shadow-lg)",
-                zIndex: 500, animation: "slideDown 0.12s ease",
+                background: starry ? undefined : "var(--glass-bg-strong)",
+                WebkitBackdropFilter: starry ? undefined : "var(--glass-blur)",
+                backdropFilter: starry ? undefined : "var(--glass-blur)",
+                border: starry ? undefined : "0.5px solid var(--border-strong)",
+                borderRadius: 10, boxShadow: starry ? undefined : "var(--shadow-lg)",
+                zIndex: 500, animation: starry ? undefined : "slideDown 0.12s ease",
               }}
             >
               <TabSettingsSection />
@@ -312,48 +366,42 @@ export default function TitleBar() {
               <div style={captionStyle}>全局<span style={groupDivider} /></div>
               <div style={rowStyle}>
                 <span style={{ flex: 1, fontSize: 12, color: "var(--text-secondary)" }}>字号</span>
-                {iconBtn(<Minus size={12} />, () => updateSetting("fontSize", Math.max(fontSize - 1, MIN_FONT_SIZE)), "缩小字体 (⌘-)")}
+                <BarButton shape="icon" title="缩小字体 (⌘-)" onClick={() => updateSetting("fontSize", Math.max(fontSize - 1, MIN_FONT_SIZE))}>
+                  <Minus size={12} />
+                </BarButton>
                 <Dropdown
                   value={String(fontSize)}
                   options={fontSizeOptions}
                   onChange={(v) => updateSetting("fontSize", parseInt(v))}
                   width={68}
                 />
-                {iconBtn(<Plus size={12} />, () => updateSetting("fontSize", Math.min(fontSize + 1, MAX_FONT_SIZE)), "放大字体 (⌘+)")}
+                <BarButton shape="icon" title="放大字体 (⌘+)" onClick={() => updateSetting("fontSize", Math.min(fontSize + 1, MAX_FONT_SIZE))}>
+                  <Plus size={12} />
+                </BarButton>
               </div>
               <div style={rowStyle}>
                 <span style={{ flex: 1, fontSize: 12, color: "var(--text-secondary)" }}>自动换行</span>
-                <button
-                  onClick={() => updateSetting("wordWrap", !wordWrap)}
+                <BarButton
+                  shape="toggle"
                   title={wordWrap ? "已开启自动换行（点击关闭）" : "已关闭自动换行（点击开启）"}
-                  style={{
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    width: 28, height: 24, borderRadius: 4,
-                    color: wordWrap ? "var(--accent)" : "var(--text-secondary)",
-                    background: wordWrap ? "var(--bg-hover)" : "transparent",
-                    cursor: "pointer",
-                  }}
+                  onClick={() => updateSetting("wordWrap", !wordWrap)}
+                  active={wordWrap}
                 >
                   <WrapText size={14} />
-                </button>
+                </BarButton>
               </div>
               <div style={rowStyle}>
                 <span style={{ flex: 1, fontSize: 12, color: "var(--text-secondary)" }}>显示换行符</span>
-                <button
-                  onClick={() => updateSetting("showLineEndings", !showLineEndings)}
+                <BarButton
+                  shape="toggle"
                   title={showLineEndings
                     ? "已显示换行符：行尾 CRLF = Windows 换行，LF = Mac/Linux 换行（点击关闭）"
                     : "已隐藏换行符（点击开启后每行行尾显示 CRLF / LF 字样）"}
-                  style={{
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    width: 28, height: 24, borderRadius: 4,
-                    color: showLineEndings ? "var(--accent)" : "var(--text-secondary)",
-                    background: showLineEndings ? "var(--bg-hover)" : "transparent",
-                    cursor: "pointer",
-                  }}
+                  onClick={() => updateSetting("showLineEndings", !showLineEndings)}
+                  active={showLineEndings}
                 >
                   <Pilcrow size={14} />
-                </button>
+                </BarButton>
               </div>
             </div>
           )}

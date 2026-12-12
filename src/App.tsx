@@ -10,11 +10,13 @@ import { useEditorStore } from "@/store/editorStore";
 import { useUpdateStore } from "@/store/updateStore";
 import { classifyFileExtension } from "@/utils/quarantine";
 import { languageForPath, openPathAsTab } from "@/utils/openFile";
+import { isDarkSkin } from "@/utils/skin/skinTheme";
 import { toast } from "@/utils/toast";
 
 export default function App() {
   const loadSettings = useSettingsStore((s) => s.loadSettings);
   const theme = useSettingsStore((s) => s.theme);
+  const skin = useSettingsStore((s) => s.skin);
   const hydrate = useTabStore((s) => s.hydrate);
   const addOpenFolder = useEditorStore((s) => s.addOpenFolder);
   const openSidebarView = useEditorStore((s) => s.openSidebarView);
@@ -88,13 +90,16 @@ export default function App() {
     };
   }, [readFile, detectEncoding, addOpenFolder, openSidebarView]);
 
-  // Apply theme: 默认 :root 是浅色，dark / system(dark) 才加 .dark
+  // Apply theme: 默认 :root 是浅色，dark / system(dark) 才加 .dark。
+  // 星夜流心这类自带明暗的皮肤强制深色（与 settingsStore.applyTheme 同一判定），
+  // 否则这里会在挂载时把 applyTheme 刚挂上的 .dark 又摘掉。
+  const forcedDark = isDarkSkin(skin);
   useEffect(() => {
     const root = document.documentElement;
 
     const setDark = (isDark: boolean) => {
       root.classList.remove("dark");
-      if (isDark) root.classList.add("dark");
+      if (isDark || forcedDark) root.classList.add("dark");
     };
 
     if (theme === "dark") {
@@ -134,7 +139,7 @@ export default function App() {
       mq.removeEventListener("change", applyFromMq);
       if (unlisten) unlisten();
     };
-  }, [theme]);
+  }, [theme, forcedDark]);
 
   useKeyboard();
   useAutoSave();

@@ -1,6 +1,7 @@
 import React, { memo, useState, useRef, useCallback } from "react";
 import { X, Pin } from "lucide-react";
 import type { Tab } from "@/types";
+import { useStarrySkin } from "@/hooks/useStarrySkin";
 
 interface TabItemProps {
   tab: Tab;
@@ -34,6 +35,8 @@ function TabItem({
   const [editValue, setEditValue] = useState(tab.name);
   const [hovered, setHovered] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  // 星夜流心：行 / 圆点 / 关闭按钮的主题动效由 sf- 工具类负责；其它皮肤走原内联样式与悬停脚本
+  const starry = useStarrySkin();
 
   const handleDoubleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -60,6 +63,9 @@ function TabItem({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       data-tab-index={dataTabIndex}
+      // 星夜：补无障碍属性（其它皮肤不补，保证 DOM 与改造前完全一致）
+      aria-selected={starry ? isActive : undefined}
+      className={starry ? (isActive ? "sf-item sf-selected sf-flow-line sf-flow-border" : "sf-item") : undefined}
       onPointerDown={onRowPointerDown ? handlePointerDown : undefined}
       style={{
         display: "flex",
@@ -67,11 +73,21 @@ function TabItem({
         gap: 0,
         padding: "5px 6px 5px 0",
         cursor: "pointer",
-        background: isActive ? "var(--bg-secondary)" : (hovered ? "var(--bg-secondary)" : "transparent"),
-        borderLeft: isActive ? `3px solid ${tab.color || "var(--accent)"}` : "3px solid transparent",
-        transition: "background 0.15s",
+        // 星夜：选中 / 悬停底色交给 .sf-selected / .sf-item:hover，不再写内联 background
+        background: starry
+          ? undefined
+          : isActive
+            ? "var(--bg-secondary)"
+            : (hovered ? "var(--bg-secondary)" : "transparent"),
+        // 左侧 3px 占位始终保留（动效不改变布局）；星夜时不再上色，指示线改由 .sf-flow-line 的伪元素绘制
+        borderLeft: !starry && isActive ? `3px solid ${tab.color || "var(--accent)"}` : "3px solid transparent",
+        // 星夜：颜色 / 阴影的过渡交给 .sf-item
+        transition: starry ? undefined : "background 0.15s",
         position: "relative",
         minHeight: 30,
+        // 星夜：圆角 + 裁切，供流光边框 / 指示线使用
+        borderRadius: starry ? 6 : undefined,
+        overflow: starry ? "hidden" : undefined,
       }}
     >
       {/* 落点指示线：拖拽排序时显示在行的上/下边缘 */}
@@ -87,7 +103,8 @@ function TabItem({
             boxShadow: "0 0 4px var(--accent)",
             pointerEvents: "none",
             zIndex: 2,
-            ...(dropIndicator === "above" ? { top: -1 } : { bottom: -1 }),
+            // 星夜下行被裁切（overflow:hidden）：指示线贴行内缘才能完整可见
+            ...(dropIndicator === "above" ? { top: starry ? 0 : -1 } : { bottom: starry ? 0 : -1 }),
           }}
         />
       )}
@@ -102,14 +119,18 @@ function TabItem({
         paddingLeft: 8,
       }}>
         {/* Icon: file */}
-        <span style={{
-          width: 8,
-          height: 8,
-          borderRadius: "50%",
-          background: tab.color || (isActive ? "var(--accent)" : "var(--text-secondary)"),
-          flexShrink: 0,
-          opacity: tab.color ? 1 : 0.4,
-        }} />
+        {/* 星夜：当前行的强调色圆点挂 sf-dot（细腻呼吸）；自定义色圆点保持原样 */}
+        <span
+          className={starry && isActive && !tab.color ? "sf-dot" : undefined}
+          style={{
+            width: 8,
+            height: 8,
+            borderRadius: "50%",
+            background: tab.color || (isActive ? "var(--accent)" : "var(--text-secondary)"),
+            flexShrink: 0,
+            opacity: tab.color ? 1 : 0.4,
+          }}
+        />
 
         {/* Tab name or edit input */}
         {editing ? (
@@ -201,6 +222,9 @@ function TabItem({
         {(hovered || isActive || tab.filePath) && !editing && (
           <button
             onClick={(e) => { e.stopPropagation(); onClose(tab.id); }}
+            title={starry ? "关闭" : undefined}
+            aria-label={starry ? "关闭" : undefined}
+            className={starry ? "sf-close" : undefined}
             style={{
               display: "flex",
               alignItems: "center",
@@ -208,20 +232,29 @@ function TabItem({
               width: 20,
               height: 20,
               borderRadius: 4,
-              color: hovered ? "var(--text-primary)" : "var(--text-secondary)",
+              // 星夜：color / background 与悬停反馈交给 .sf-close
+              color: starry ? undefined : hovered ? "var(--text-primary)" : "var(--text-secondary)",
               cursor: "pointer",
               flexShrink: 0,
-              background: "transparent",
+              background: starry ? undefined : "transparent",
               opacity: hovered || isActive ? 1 : 0.5,
             }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "var(--bg-hover)";
-              e.currentTarget.style.color = "var(--text-primary)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "transparent";
-              e.currentTarget.style.color = "var(--text-secondary)";
-            }}
+            onMouseEnter={
+              starry ? undefined : (
+                (e) => {
+                  e.currentTarget.style.background = "var(--bg-hover)";
+                  e.currentTarget.style.color = "var(--text-primary)";
+                }
+              )
+            }
+            onMouseLeave={
+              starry ? undefined : (
+                (e) => {
+                  e.currentTarget.style.background = "transparent";
+                  e.currentTarget.style.color = "var(--text-secondary)";
+                }
+              )
+            }
           >
             <X size={13} />
           </button>

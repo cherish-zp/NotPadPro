@@ -1,16 +1,17 @@
-import React, { lazy, Suspense, useState, useRef, useEffect } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEditorStore } from "@/store/editorStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useTabStore } from "@/store/tabStore";
 import { backgroundToCssUrl } from "@/utils/background";
 import { SKIN_SPECS } from "@/utils/skin/skinPlans";
-import { resolveBackdropSkin } from "@/utils/skin/backdropResolve";
+import { resolveBackdropLayers } from "@/utils/skin/backdropResolve";
 import {
   readBuyingSkinSelection,
   getCachedInheritedSkin,
   type InheritedSkin,
 } from "@/utils/skin/skinInheritance";
-import type { SkinThemeID } from "@/utils/skin/types";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import type { QualityLevel } from "@/utils/starryFlow";
 import { SidebarRail, SidebarContent } from "./Sidebar";
 import TitleBar from "./TitleBar";
 import StatusBar from "./StatusBar";
@@ -27,6 +28,16 @@ import GoToLine from "@/components/Search/GoToLine";
 // 打开设置时才加载，加载期间由下方 Suspense fallback 显示占位卡片
 const SettingsPanel = lazy(() => import("@/components/Settings/SettingsPanel"));
 
+/** 大文件阈值：活动标签内容超过 500KB 时背景动画降级为静态，保证编辑流畅 */
+const BIG_FILE_LIMIT = 500_000;
+/**
+ * 星夜流心下叠加「流光星云着色层」时，宇宙渐变层压到的不透明度：
+ * 流光皮肤铺在星空之下，只透出光斑的颜色氛围，星空 / 流星 / 极光始终在最上面。
+ */
+const TINT_BASE_OPACITY = 0.45;
+/** 切换文件时编辑区的过渡时长（ms），与样式表里的 --sf-dur-switch 一致 */
+const SWITCH_DURATION = 240;
+
 export default function MainLayout() {
   const sidebarVisible = useEditorStore((s) => s.sidebarVisible);
   const settingsOpen = useEditorStore((s) => s.settingsOpen);
@@ -39,22 +50,43 @@ export default function MainLayout() {
   const backgroundDim = useSettingsStore((s) => s.backgroundDim);
   const backgroundBlur = useSettingsStore((s) => s.backgroundBlur);
   const backdropSkin = useSettingsStore((s) => s.backdropSkin);
+  const activeTabId = useTabStore((s) => s.activeTabId);
   const hasImage = !!backgroundImage;
   const isStarryFlow = skin === "starryFlow";
-  // 大文件降级：活动标签内容超过 500KB 时关闭背景动画，保证编辑流畅
-  const activeTab = useTabStore.getState().tabs.find((t) => t.id === useTabStore.getState().activeTabId);
-  const animated = !activeTab?.content || activeTab.content.length < 500_000;
-  // 流光背景（圣手捕影同款）：继承模式默认跟随捕影当前皮肤（背景统一）。
-  // 继承结果异步加载（有模块缓存则同步命中），未安装捕影回落 aurora。
-  const [inherited, setInherited] = useState<InheritedSkin | null>(getCachedInheritedSkin());
-  const [effectiveSkin, setEffectiveSkin] = useState<SkinThemeID | null>(() =>
-    resolveBackdropSkin(backdropSkin, getCachedInheritedSkin())
+
+  // 大文件降级：订阅「是否超过阈值」这个布尔值——内容长度每敲一个字都变，布尔值很少变
+  const bigFile = useTabStore(
+    (s) => (s.tabs.find((t) => t.id === s.activeTabId)?.content.length ?? 0) >= BIG_FILE_LIMIT
   );
+  // 系统「减弱动态效果」或大文件：背景降级为静态
+  const reducedMotion = useReducedMotion();
+  const animated = !reducedMotion && !bigFile;
+
+  // 背景层组合：背景图 > 星夜流心星空层（皮肤是星夜流心时恒显）+ 可选的流光星云着色层。
+  // resolveBackdropLayers 对 "random" 会掷一次随机，放在 useMemo 里只在取值变化时重算。
+  const [inherited, setInherited] = useState<InheritedSkin | null>(getCachedInheritedSkin());
+  const layers = useMemo(
+    () => resolveBackdropLayers({ skin, backdropSkin, inherited, hasImage }),
+    [skin, backdropSkin, inherited, hasImage]
+  );
+
+  // 星空画布引擎自动降级到 low / static 时挂 sf-low-perf：关闭全部毛玻璃，把省下的算力留给编辑器
+  const handleQualityChange = useCallback((level: QualityLevel) => {
+    document.documentElement.classList.toggle("sf-low-perf", level === "low" || level === "static");
+  }, []);
+  useEffect(() => {
+    if (!layers.starry) document.documentElement.classList.remove("sf-low-perf");
+  }, [layers.starry]);
+  useEffect(() => () => document.documentElement.classList.remove("sf-low-perf"), []);
+
   const [panelWidth, setPanelWidth] = useState(300);
   const [isResizing, setIsResizing] = useState(false);
   // 拖拽侧边栏：mousemove 高频触发，用 rAF 节流为每帧最多一次 setState
   const resizeRafRef = useRef<number | null>(null);
   const pendingWidthRef = useRef<number | null>(null);
+  // 切换文件时编辑区的平滑过渡（不重挂载编辑器，只在容器上播一段入场动画）
+  const editorAreaRef = useRef<HTMLDivElement>(null);
+  const lastAnimatedTabRef = useRef<string | null>(null);
 
   // 继承捕影皮肤：启动读一次 plist（模块层缓存，后续调用零 IPC）
   useEffect(() => {
@@ -73,16 +105,35 @@ export default function MainLayout() {
     };
   }, []);
 
-  useEffect(() => {
-    setEffectiveSkin(resolveBackdropSkin(backdropSkin, inherited));
-  }, [backdropSkin, inherited]);
-
   // 卸载时取消未执行的 rAF，避免对已卸载组件 setState
   useEffect(() => {
     return () => {
       if (resizeRafRef.current !== null) cancelAnimationFrame(resizeRafRef.current);
     };
   }, []);
+
+  // 切换文件：编辑区淡入上浮（180–300ms）。首次挂载不播。
+  useEffect(() => {
+    const el = editorAreaRef.current;
+    const previous = lastAnimatedTabRef.current;
+    lastAnimatedTabRef.current = activeTabId;
+    if (!el || previous === null || previous === activeTabId) return;
+    if (!isStarryFlow || reducedMotion) return;
+    if (typeof el.animate !== "function") return;
+    try {
+      // 上一次还没播完就又切换：先取消，避免叠在一起越叠越暗
+      el.getAnimations().forEach((anim) => anim.cancel());
+      el.animate(
+        [
+          { opacity: 0.25, transform: "translateY(4px)" },
+          { opacity: 1, transform: "translateY(0)" },
+        ],
+        { duration: SWITCH_DURATION, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
+      );
+    } catch {
+      // 动画 API 不可用：直接显示，不影响功能
+    }
+  }, [activeTabId, isStarryFlow, reducedMotion]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -125,16 +176,26 @@ export default function MainLayout() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100vw", height: "100vh", overflow: "hidden", background: "transparent" }}>
-      {/* 背景层（fixed 全屏，位于内容之下）：
-          背景图优先；backdropSkin 选了具体流光皮肤时渲染 FlowingGlass（9 种可切换）；
-          backdropSkin 为 none 且皮肤是星夜流心时渲染 StarryFlow（星空+流星）；
-          否则回落纯色/粉色渐变 */}
+      {/* 背景层（fixed 全屏、负 z-index，位于内容之下），按优先级从后到前：
+          ① 背景图 → 直接铺图；
+          ② 星夜流心皮肤：星空层恒显（Canvas：星空 / 星河 / 星尘 / 流星 / 极光流心），
+             选了流光皮肤时在其下方再铺一层「星云着色层」，宇宙渐变压到 45% 让星云色透上来；
+          ③ 其它皮肤：流光背景独立呈现；没选则回落纯色 / 粉色渐变 */}
       {hasImage && (
         <BackgroundLayer url={backgroundToCssUrl(backgroundImage)} dim={backgroundDim} blur={backgroundBlur} />
       )}
-      {!hasImage && effectiveSkin && <FlowingGlass spec={SKIN_SPECS[effectiveSkin]} />}
-      {!hasImage && !effectiveSkin && isStarryFlow && <StarryFlowBackdrop animated={animated} />}
-      {!hasImage && !effectiveSkin && !isStarryFlow && (
+      {!hasImage && layers.starry && layers.tint && layers.flowing && (
+        <FlowingGlass spec={SKIN_SPECS[layers.flowing]} transparentBase />
+      )}
+      {!hasImage && layers.starry && (
+        <StarryFlowBackdrop
+          animated={animated}
+          baseOpacity={layers.tint ? TINT_BASE_OPACITY : 1}
+          onQualityChange={handleQualityChange}
+        />
+      )}
+      {!hasImage && !layers.starry && layers.flowing && <FlowingGlass spec={SKIN_SPECS[layers.flowing]} />}
+      {!hasImage && !layers.starry && !layers.flowing && (
         <div style={{ position: "fixed", inset: 0, zIndex: -1, background: skin === "pink" ? "linear-gradient(168deg, #FFF7FA 0%, #FFE9F2 55%, #FFDFEA 100%)" : "var(--bg-primary)" }} />
       )}
 
@@ -158,11 +219,11 @@ export default function MainLayout() {
           </div>
         )}
 
-        {/* Resize handle：星夜流心皮肤时加流光竖条动画 */}
+        {/* Resize handle：星夜流心皮肤时是「流心竖条」——亮头自上而下坠落的流光 */}
         {sidebarVisible && (
           <div
             onMouseDown={handleMouseDown}
-            className={isStarryFlow ? "resizer-streak" : undefined}
+            className={isStarryFlow ? `sf-streak${isResizing ? " sf-resizing" : ""}` : undefined}
             style={{
               width: 4, cursor: "col-resize", flexShrink: 0,
               background: isResizing ? "var(--accent)" : "transparent",
@@ -172,13 +233,18 @@ export default function MainLayout() {
               position: "relative",
               overflow: "hidden",
             }}
-            onMouseEnter={(e) => { if (!isResizing) e.currentTarget.style.background = "var(--border-strong)"; }}
-            onMouseLeave={(e) => { if (!isResizing) e.currentTarget.style.background = "transparent"; }}
+            onMouseEnter={(e) => {
+              // 星夜皮肤下竖条的增亮由样式表负责（.sf-streak:hover），内联写背景会把流光盖住
+              if (!isResizing && !isStarryFlow) e.currentTarget.style.background = "var(--border-strong)";
+            }}
+            onMouseLeave={(e) => {
+              if (!isResizing && !isStarryFlow) e.currentTarget.style.background = "transparent";
+            }}
           />
         )}
 
         {/* Main area */}
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
+        <div ref={editorAreaRef} style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
           {/* Search bar overlay */}
           <FindReplace />
 

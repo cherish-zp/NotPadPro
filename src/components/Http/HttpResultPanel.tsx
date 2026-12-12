@@ -67,7 +67,7 @@ export default function HttpResultPanel() {
         display: "flex",
         flexDirection: "column",
         borderTop: "1px solid var(--border)",
-        background: "var(--bg-surface)",
+        background: "var(--bg-secondary)",
         minHeight: 120,
       }}
     >

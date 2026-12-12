@@ -163,17 +163,20 @@ function Blob({ b, override }: { b: SkinBlob; override?: string }) {
           position: "absolute",
           width: 0,
           height: 0,
+          // 公转角度 --sk-a = 2π × 进度(--sk-t, 由 @property 动画 0→1) × 方向，与 CA 的
+          // angle = dir × (2π·t/T + phase) 一致——相位已经体现在 animation 的负 delay 里（动画已在途中）。
+          // 规格的 y 向上、CSS 的 y 向下，所以纵向位移取负。
           transform: `translate(calc(cos(var(--sk-a)) * ${fmt(b.orbitRadius![0] * 100)}vw), calc(sin(var(--sk-a)) * ${fmt(
-            b.orbitRadius![1] * 100
+            -b.orbitRadius![1] * 100
           )}vh))`,
           animation: `skin-orbit-num ${fmt(b.orbitPeriod as number)}s linear${
             orbitPhase ? ` -${fmt(orbitDelay)}s` : ""
           } infinite`,
           ...({
+            "--sk-a": "calc(var(--sk-t) * 6.2831853 * var(--dir, 1))",
             "--orx": `${fmt(b.orbitRadius![0] * 100)}vw`,
             "--ory": `${fmt(b.orbitRadius![1] * 100)}vh`,
             "--dir": String(b.orbitDirection ?? 1),
-            "--oph": `${orbitPhase}rad`,
           } as CSSProperties),
         }}
       >
@@ -309,7 +312,16 @@ function buildDynamicCss(spec: SkinBackdropSpec): string {
   return parts.join("\n");
 }
 
-export default function FlowingGlass({ spec }: { spec: SkinBackdropSpec }) {
+export interface FlowingGlassProps {
+  spec: SkinBackdropSpec;
+  /**
+   * 星云着色层模式（星夜流心皮肤叠加流光皮肤时用）：
+   * 不渲染不透明底渐变与暗角，只留光斑 / 彩环 / 装饰——铺在星空之下，只贡献颜色氛围。
+   */
+  transparentBase?: boolean;
+}
+
+export default function FlowingGlass({ spec, transparentBase = false }: FlowingGlassProps) {
   // —— 换肤交叉过渡：spec 变化时旧背景 0.35s 淡出、新背景即时呈现，禁止瞬切 ——
   const [displaySpec, setDisplaySpec] = useState<SkinBackdropSpec>(spec);
   const [fadingOut, setFadingOut] = useState<SkinBackdropSpec | null>(null);
@@ -430,15 +442,17 @@ export default function FlowingGlass({ spec }: { spec: SkinBackdropSpec }) {
 
     return (
       <>
-        {/* 底渐变：左下 → 右上 */}
-        <div
-          data-part="base"
-          style={{
-            position: "absolute",
-            inset: 0,
-            background: `linear-gradient(45deg, ${s.baseColors[0]}, ${s.baseColors[1]})`,
-          }}
-        />
+        {/* 底渐变：左下 → 右上（着色层模式下不渲染，透出下方的星空宇宙渐变） */}
+        {!transparentBase && (
+          <div
+            data-part="base"
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: `linear-gradient(45deg, ${s.baseColors[0]}, ${s.baseColors[1]})`,
+            }}
+          />
+        )}
         {/* field 遮罩容器：inField 光斑 + 彩环（边缘消融） */}
         {hasField && (
           <div data-part="field" style={{ position: "absolute", inset: 0, ...fieldMaskStyle }}>
@@ -485,7 +499,7 @@ export default function FlowingGlass({ spec }: { spec: SkinBackdropSpec }) {
           <Blob key={i} b={b} />
         ))}
         <Decoration spec={s} />
-        {vignette && (
+        {vignette && !transparentBase && (
           <div data-part="vignette" style={{ position: "absolute", inset: 0, background: vignette }} />
         )}
       </>
@@ -505,7 +519,7 @@ export default function FlowingGlass({ spec }: { spec: SkinBackdropSpec }) {
         zIndex: -1,
         pointerEvents: "none",
         overflow: "hidden",
-        background: "var(--bg-primary)",
+        background: transparentBase ? "transparent" : "var(--bg-primary)",
       }}
     >
       <style

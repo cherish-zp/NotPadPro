@@ -34,7 +34,7 @@ export default function DiffViewImpl() {
         <select
           value={leftTabId}
           onChange={(e) => setLeftTabId(e.target.value)}
-          style={{ padding: "4px 8px", fontSize: 12, background: "var(--bg-primary)", border: "1px solid var(--border)", borderRadius: 6, color: "var(--text-primary)" }}
+          style={{ padding: "4px 8px", fontSize: 12, background: "var(--bg-secondary)", border: "1px solid var(--border)", borderRadius: 6, color: "var(--text-primary)" }}
         >
           <option value="">选择文件...</option>
           {tabs.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -43,7 +43,7 @@ export default function DiffViewImpl() {
         <select
           value={rightTabId}
           onChange={(e) => setRightTabId(e.target.value)}
-          style={{ padding: "4px 8px", fontSize: 12, background: "var(--bg-primary)", border: "1px solid var(--border)", borderRadius: 6, color: "var(--text-primary)" }}
+          style={{ padding: "4px 8px", fontSize: 12, background: "var(--bg-secondary)", border: "1px solid var(--border)", borderRadius: 6, color: "var(--text-primary)" }}
         >
           <option value="">选择文件...</option>
           {tabs.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}

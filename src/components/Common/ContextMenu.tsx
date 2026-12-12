@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useStarrySkin } from "@/hooks/useStarrySkin";
 
 export interface ContextMenuItem {
   label: string;
@@ -20,6 +21,8 @@ interface ContextMenuProps {
 
 export default function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
+  // 星夜流心：菜单面板挂 sf-glass-card sf-enter（实色底 + 毛玻璃 + 蓝紫细边 + 深投影由类提供）
+  const starry = useStarrySkin();
 
   useEffect(() => {
     // Delay adding the close listener by one frame so the right-click
@@ -59,19 +62,20 @@ export default function ContextMenu({ x, y, items, onClose }: ContextMenuProps) 
   const menu = (
     <div
       ref={ref}
+      className={starry ? "sf-glass-card sf-enter" : undefined}
       style={{
         position: "fixed",
         left: Math.max(4, adjustedX),
         top: Math.max(4, adjustedY),
         zIndex: 9999,
-        background: "var(--bg-surface)",
+        background: starry ? undefined : "var(--bg-surface)",
         borderRadius: 8,
-        border: "1px solid var(--border)",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
+        border: starry ? undefined : "1px solid var(--border)",
+        boxShadow: starry ? undefined : "0 8px 32px rgba(0,0,0,0.5)",
         minWidth: 180,
         maxWidth: 280,
         padding: "4px 0",
-        animation: "scaleIn 0.08s ease",
+        animation: starry ? undefined : "scaleIn 0.08s ease",
         overflow: "hidden",
       }}
     >

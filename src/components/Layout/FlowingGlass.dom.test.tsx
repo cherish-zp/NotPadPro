@@ -300,3 +300,40 @@ describe("FlowingGlass 渲染层（Swift FlowingGlassView 的 CSS 复刻）", ()
     expect(parts2.indexOf("deco-grid")).toBeLessThan(parts2.indexOf("vignette"));
   });
 });
+
+describe("FlowingGlass 公转修复 + 星夜流心星云着色层", () => {
+  it("公转角度变量 --sk-a 必须有定义：由公转进度 --sk-t 按方向换算（原先读取的是从未定义的变量，光斑不会公转）", () => {
+    const c = mount(SPEC_BLOBS);
+    const orbits = c.querySelectorAll('[data-part="blob-orbit"]');
+    const first = orbits[0] as HTMLElement;
+    const angle = first.style.getPropertyValue("--sk-a");
+    expect(angle).toContain("var(--sk-t)");
+    expect(angle).toContain("var(--dir");
+    expect(angle).toContain("6.2831853"); // 2π：进度 0→1 对应转满一圈
+    // 纵向位移要翻转：规格的 y 向上，CSS 的 y 向下
+    expect(first.style.transform).toMatch(/sin\(var\(--sk-a\)\) \* -7vh/);
+  });
+
+  it("transparentBase：不渲染不透明底渐变与暗角，根节点透明——铺在星空之下只贡献星云颜色", () => {
+    const spec: SkinBackdropSpec = {
+      ...SPEC_BLOBS,
+      vignette: [0.5, 0.4, 0.2, 0, 0.5],
+    };
+    const c = document.createElement("div");
+    document.body.appendChild(c);
+    c.innerHTML = renderToStaticMarkup(createElement(FlowingGlass, { spec, transparentBase: true }));
+    expect(c.querySelector('[data-part="base"]')).toBeNull();
+    expect(c.querySelector('[data-part="vignette"]')).toBeNull();
+    const root = c.querySelector(".skin-flow") as HTMLElement;
+    expect(root.style.background).toBe("transparent");
+    // 光斑（着色本体）仍在
+    expect(c.querySelectorAll('[data-part="blob-visual"]').length).toBe(3);
+  });
+
+  it("默认（非星夜流心）：底渐变照常渲染，行为不变", () => {
+    const c = mount(SPEC_BLOBS);
+    const base = c.querySelector('[data-part="base"]') as HTMLElement;
+    expect(base).not.toBeNull();
+    expect((c.querySelector(".skin-flow") as HTMLElement).style.background).toBe("var(--bg-primary)");
+  });
+});

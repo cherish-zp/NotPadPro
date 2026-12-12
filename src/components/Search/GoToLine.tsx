@@ -1,9 +1,12 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useEditorStore } from "@/store/editorStore";
+import { useStarrySkin } from "@/hooks/useStarrySkin";
 
 export default function GoToLine() {
   const isOpen = useEditorStore((s) => s.goToLineOpen);
   const setOpen = useEditorStore((s) => s.setGoToLineOpen);
+  // 星夜流心：面板挂 sf-glass-card sf-enter、输入框挂 sf-input，并去掉会盖住类样式的内联值
+  const starry = useStarrySkin();
   const [value, setValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -28,16 +31,22 @@ export default function GoToLine() {
       onClick={() => setOpen(false)}
     >
       <div
+        className={starry ? "sf-glass-card sf-enter" : undefined}
         style={{
-          width: 300, background: "var(--bg-surface)",
-          borderRadius: 10, border: "1px solid var(--border)",
-          boxShadow: "0 8px 32px rgba(0,0,0,0.3)", overflow: "hidden",
-          animation: "scaleIn 0.1s ease",
+          width: 300,
+          background: starry ? undefined : "var(--bg-surface)",
+          borderRadius: 10,
+          border: starry ? undefined : "1px solid var(--border)",
+          boxShadow: starry ? undefined : "0 8px 32px rgba(0,0,0,0.3)", overflow: "hidden",
+          animation: starry ? undefined : "scaleIn 0.1s ease",
+          // 星夜流心：面板留出内边距，输入框内缩成圆角框，sf-input 聚焦时的发光光环不被裁掉
+          padding: starry ? 8 : undefined,
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <input
           ref={inputRef}
+          className={starry ? "sf-input" : undefined}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
@@ -51,8 +60,9 @@ export default function GoToLine() {
           placeholder="输入行号..."
           style={{
             width: "100%", padding: "10px 14px", fontSize: 14,
-            background: "transparent", border: "none",
-            color: "var(--text-primary)", outline: "none",
+            background: starry ? undefined : "transparent", border: starry ? undefined : "none",
+            color: starry ? undefined : "var(--text-primary)", outline: "none",
+            borderRadius: starry ? 6 : undefined,
           }}
         />
       </div>

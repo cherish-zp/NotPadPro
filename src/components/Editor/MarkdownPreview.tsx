@@ -2,6 +2,7 @@ import React, { useEffect, useState, useDeferredValue } from "react";
 import { renderMarkdown } from "@/utils/markdown";
 import { dirname } from "@/utils/imagePaste";
 import { resolvePreviewImagesAsync } from "@/utils/imageLoader";
+import { EDITOR_SURFACE_BACKGROUND } from "./editorTheme";
 
 interface MarkdownPreviewProps {
   content: string;
@@ -41,7 +42,8 @@ export default function MarkdownPreview({ content, filePath }: MarkdownPreviewPr
         flex: 1,
         overflow: "auto",
         padding: "24px 32px",
-        background: "var(--bg-primary)",
+        // 星夜流心：编辑区薄纱（文字可读、留白透出星空）；其它皮肤回落不透明 --bg-primary
+        background: EDITOR_SURFACE_BACKGROUND,
         color: "var(--text-primary)",
         fontSize: 14,
         lineHeight: 1.7,

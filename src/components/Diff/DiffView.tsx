@@ -9,7 +9,7 @@ const DiffViewImpl = lazy(() => import("./DiffViewImpl"));
 
 export default function DiffView() {
   return (
-    <Suspense fallback={<div style={{ flex: 1, background: "var(--bg-primary)" }} />}>
+    <Suspense fallback={<div style={{ flex: 1, background: "var(--bg-secondary)" }} />}>
       <DiffViewImpl />
     </Suspense>
   );

@@ -6,10 +6,55 @@ import { useTabStore } from "@/store/tabStore";
 import { useEditorStore } from "@/store/editorStore";
 import { computeMatches } from "@/utils/searchMatches";
 import { setSearchMatches } from "@/utils/cm/searchHighlight";
+import { useStarrySkin } from "@/hooks/useStarrySkin";
+import { useRipple } from "@/components/Common/Ripple";
+
+/**
+ * 查找栏图标按钮。星夜流心：挂 sf-icon-btn + 点击光波——悬停发光 / 按下缩放 / focus 光环由类提供，
+ * 不再内联文字色 / 底色；开启中的开关加 sf-active。其它皮肤保持原样
+ * （开关 = 强调色字 + 悬停底；普通按钮 = 灰蓝字、无底色）。
+ */
+function IconBtn({ title, onClick, on, children }: {
+  title: string;
+  onClick: () => void;
+  /** 开关钮：on = 是否开启；不传 = 普通按钮（没有开启态） */
+  on?: boolean;
+  children: React.ReactNode;
+}) {
+  const starry = useStarrySkin();
+  const ripple = useRipple(starry);
+  const style: React.CSSProperties =
+    on === undefined
+      ? {
+          padding: 4, borderRadius: 4,
+          color: starry ? undefined : "var(--text-secondary)",
+          cursor: "pointer",
+        }
+      : {
+          padding: 4, borderRadius: 4,
+          color: starry ? undefined : on ? "var(--accent)" : "var(--text-secondary)",
+          background: starry ? undefined : on ? "var(--bg-hover)" : "transparent",
+          cursor: "pointer",
+        };
+  return (
+    <button
+      className={starry ? (on ? "sf-icon-btn sf-active" : "sf-icon-btn") : undefined}
+      onPointerDown={starry ? ripple.onPointerDown : undefined}
+      onClick={onClick}
+      title={title}
+      style={style}
+    >
+      {children}
+      {ripple.layer}
+    </button>
+  );
+}
 
 export default function FindReplace() {
   const { isOpen, mode, query, replaceQuery, caseSensitive, useRegex,
     closeSearch, setQuery, setReplaceQuery, toggleCaseSensitive, toggleRegex } = useSearchStore();
+  // 星夜流心：面板挂 sf-glass-card sf-enter、输入框挂 sf-input，并去掉会盖住类样式的内联值
+  const starry = useStarrySkin();
   const activeTabId = useTabStore((s) => s.activeTabId);
   const tabs = useTabStore((s) => s.tabs);
   const updateContent = useTabStore((s) => s.updateContent);
@@ -113,15 +158,17 @@ export default function FindReplace() {
 
   return (
     <div
+      className={starry ? "sf-glass-card sf-enter" : undefined}
       style={{
         display: "flex", flexDirection: "column", gap: 4, padding: "8px 12px",
-        background: "var(--bg-secondary)", borderBottom: "1px solid var(--border)",
-        animation: "slideDown 0.15s ease",
+        background: starry ? undefined : "var(--bg-secondary)", borderBottom: starry ? undefined : "1px solid var(--border)",
+        animation: starry ? undefined : "slideDown 0.15s ease",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
         <input
           ref={inputRef}
+          className={starry ? "sf-input" : undefined}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -138,34 +185,16 @@ export default function FindReplace() {
           placeholder="搜索..."
           style={{
             flex: 1, padding: "4px 8px", fontSize: 13,
-            background: "var(--bg-primary)", border: "1px solid var(--border)",
-            borderRadius: 6, color: "var(--text-primary)", outline: "none",
+            background: starry ? undefined : "var(--bg-primary)", border: starry ? undefined : "1px solid var(--border)",
+            borderRadius: 6, color: starry ? undefined : "var(--text-primary)", outline: "none",
           }}
         />
-        <button
-          onClick={toggleCaseSensitive}
-          title="区分大小写"
-          style={{
-            padding: 4, borderRadius: 4,
-            color: caseSensitive ? "var(--accent)" : "var(--text-secondary)",
-            background: caseSensitive ? "var(--bg-hover)" : "transparent",
-            cursor: "pointer"
-          }}
-        >
+        <IconBtn title="区分大小写" on={caseSensitive} onClick={toggleCaseSensitive}>
           <CaseSensitive size={16} />
-        </button>
-        <button
-          onClick={toggleRegex}
-          title="正则表达式"
-          style={{
-            padding: 4, borderRadius: 4,
-            color: useRegex ? "var(--accent)" : "var(--text-secondary)",
-            background: useRegex ? "var(--bg-hover)" : "transparent",
-            cursor: "pointer"
-          }}
-        >
+        </IconBtn>
+        <IconBtn title="正则表达式" on={useRegex} onClick={toggleRegex}>
           <Regex size={16} />
-        </button>
+        </IconBtn>
         <span style={{
           fontSize: 12,
           color: matches.length > 0 ? "var(--text-primary)" : "var(--text-secondary)",
@@ -179,40 +208,36 @@ export default function FindReplace() {
                 : "无结果")
             : ""}
         </span>
-        <button onClick={prevMatch} title="上一个 (⇧⏎)"
-          style={{ padding: 4, borderRadius: 4, color: "var(--text-secondary)", cursor: "pointer" }}>
+        <IconBtn title="上一个 (⇧⏎)" onClick={prevMatch}>
           <ChevronUp size={16} />
-        </button>
-        <button onClick={nextMatch} title="下一个 (⏎)"
-          style={{ padding: 4, borderRadius: 4, color: "var(--text-secondary)", cursor: "pointer" }}>
+        </IconBtn>
+        <IconBtn title="下一个 (⏎)" onClick={nextMatch}>
           <ChevronDown size={16} />
-        </button>
-        <button onClick={handleClose} title="关闭 (Esc)"
-          style={{ padding: 4, borderRadius: 4, color: "var(--text-secondary)", cursor: "pointer" }}>
+        </IconBtn>
+        <IconBtn title="关闭 (Esc)" onClick={handleClose}>
           <X size={16} />
-        </button>
+        </IconBtn>
       </div>
 
       {mode === "replace" && (
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
           <input
+            className={starry ? "sf-input" : undefined}
             value={replaceQuery}
             onChange={(e) => setReplaceQuery(e.target.value)}
             placeholder="替换为..."
             style={{
               flex: 1, padding: "4px 8px", fontSize: 13,
-              background: "var(--bg-primary)", border: "1px solid var(--border)",
-              borderRadius: 6, color: "var(--text-primary)", outline: "none",
+              background: starry ? undefined : "var(--bg-primary)", border: starry ? undefined : "1px solid var(--border)",
+              borderRadius: 6, color: starry ? undefined : "var(--text-primary)", outline: "none",
             }}
           />
-          <button onClick={handleReplace} title="替换当前"
-            style={{ padding: 4, borderRadius: 4, color: "var(--text-secondary)", cursor: "pointer" }}>
+          <IconBtn title="替换当前" onClick={handleReplace}>
             <Replace size={16} />
-          </button>
-          <button onClick={handleReplaceAll} title="全部替换"
-            style={{ padding: 4, borderRadius: 4, color: "var(--text-secondary)", cursor: "pointer" }}>
+          </IconBtn>
+          <IconBtn title="全部替换" onClick={handleReplaceAll}>
             <ReplaceAll size={16} />
-          </button>
+          </IconBtn>
         </div>
       )}
 

@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from "react";
-import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, highlightActiveLine } from "@codemirror/view";
+import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, highlightActiveLine } from "@codemirror/view";
 import { EditorState, type Extension, Compartment } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap, indentLess } from "@codemirror/commands";
 import { syntaxHighlighting, indentOnInput, bracketMatching, foldGutter, foldKeymap, HighlightStyle } from "@codemirror/language";
@@ -33,6 +33,15 @@ import { lineEndingMarks } from "@/utils/cm/lineEndingMarks";
 import { inlineImages } from "@/utils/cm/imageWidgets";
 import { insertImageBytes } from "@/utils/imagePasteFlow";
 import { baseDirOfFilePath, isPasteSupported } from "@/utils/imagePaste";
+import { useStarrySkin } from "@/hooks/useStarrySkin";
+import {
+  EDITOR_SURFACE_BACKGROUND,
+  ON_ACCENT_TEXT_COLOR,
+  readEffectiveDark,
+  selectionDrawExtension,
+  themeExtension,
+  useEffectiveDark,
+} from "./editorTheme";
 
 interface CodeEditorProps {
   tabId: string;
@@ -90,9 +99,14 @@ const themeCompartment = new Compartment();
 const languageCompartment = new Compartment();
 const wordWrapCompartment = new Compartment();
 const lineEndingCompartment = new Compartment();
+// 选区 / 光标绘制（星夜流心常亮，其它皮肤默认闪烁）随皮肤在运行中 reconfigure，单独一个 compartment；
+// 「项目主题 + CodeMirror 基础主题明暗」由 themeCompartment 通过 themeExtension 承载
+const drawSelectionCompartment = new Compartment();
 
 function makeTheme() {
-  // 使用 inherit，让字体大小等从父容器 CSS 继承
+  // 使用 inherit，让字体大小等从父容器 CSS 继承。
+  // 当前行 / 括号匹配 / 行号颜色 / 选区 / 光标的外观只由 index.css（与星夜皮肤的覆盖）声明——
+  // 这里不再重复声明（此前两处取值不同，靠样式表插入顺序决定胜负，容易漂移）。
   return EditorView.theme({
     "&": {
       fontSize: "inherit",
@@ -115,28 +129,16 @@ function makeTheme() {
       borderLeftColor: "var(--accent)",
       borderLeftWidth: "2px",
     },
-    ".cm-activeLine": {
-      background: "var(--selection)",
-    },
     ".cm-gutters": {
       background: "var(--gutter-bg)",
       borderRight: "1px solid var(--border)",
-      color: "var(--text-secondary)",
       fontSize: "inherit",
-    },
-    ".cm-activeLineGutter": {
-      background: "transparent",
-      color: "var(--text-primary)",
     },
     ".cm-selectionBackground": {
       background: "var(--selection) !important",
     },
     "&.cm-focused .cm-selectionBackground": {
       background: "var(--selection) !important",
-    },
-    ".cm-matchingBracket": {
-      background: "var(--selection)",
-      outline: "1px solid var(--accent)",
     },
     ".cm-foldGutter .cm-gutterElement": {
       color: "var(--text-secondary)",
@@ -153,7 +155,7 @@ function makeTheme() {
     },
     ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
       background: "var(--accent)",
-      color: "var(--bg-primary)",
+      color: ON_ACCENT_TEXT_COLOR,
     },
     ".cm-searchMatch": {
       background: "var(--hl-search-match)",
@@ -166,12 +168,13 @@ function makeTheme() {
 }
 
 // 与 tab 无关的静态扩展：模块级组装一次（语言包均为静态 import），
-// 编辑器重建时直接复用同一组实例，避免重复构建
+// 编辑器重建时直接复用同一组实例，避免重复构建。
+// 选区绘制 / 基础主题明暗 / 项目主题会随皮肤与主题动态切换，放各自 compartment（见下方组件内），
+// 不进这份静态列表。
 const staticBaseExtensions: Extension[] = [
   foldGutter(),
   highlightSpecialChars(),
   history(),
-  drawSelection(),
   EditorState.allowMultipleSelections.of(true),
   indentOnInput(),
   syntaxHighlighting(novaHighlight),
@@ -196,7 +199,6 @@ const staticBaseExtensions: Extension[] = [
     // Tab：无选区在光标处插入缩进空格（不再整行右移），有选区缩进所选行
     { key: "Tab", run: smartTab, shift: indentLess },
   ]),
-  themeCompartment.of(makeTheme()),
 ];
 
 export default function CodeEditor({ tabId }: CodeEditorProps) {
@@ -217,6 +219,13 @@ export default function CodeEditor({ tabId }: CodeEditorProps) {
   const { fontSize, fontFamily, lineHeight, wordWrap, showLineNumbers, showLineEndings } = useSettingsStore();
   const updateCursor = useEditorStore((s) => s.updateCursor);
   const setEditorView = useEditorStore((s) => s.setEditorView);
+  // 星夜流心：光标常亮（呼吸交给样式表）；基础主题跟随有效深色（html.dark，星夜流心强制深色）
+  const starry = useStarrySkin();
+  const effectiveDark = useEffectiveDark();
+  const starryRef = useRef(starry);
+  starryRef.current = starry;
+  const darkRef = useRef(effectiveDark);
+  darkRef.current = effectiveDark;
 
   // 创建编辑器 - 只在 tabId 或语言变化时重建
   useEffect(() => {
@@ -246,6 +255,9 @@ export default function CodeEditor({ tabId }: CodeEditorProps) {
 
     const extensions: Extension[] = [
       ...staticBaseExtensions,
+      // 按挂载时的皮肤 / 主题取初值，之后的切换由下面的 effect reconfigure
+      drawSelectionCompartment.of(selectionDrawExtension(starryRef.current)),
+      themeCompartment.of(themeExtension(makeTheme(), darkRef.current)),
       ...(showLineNumbers ? [lineNumbers()] : []),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
@@ -391,6 +403,19 @@ export default function CodeEditor({ tabId }: CodeEditorProps) {
     });
   }, [showLineEndings]);
 
+  // 皮肤 / 有效深色变化：只换「选区绘制的闪烁率」与「CodeMirror 基础主题的明暗分支」，
+  // 文档、选区、其它扩展一概不碰（selectionDrawExtension 的测试锁定了这一契约）
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: [
+        drawSelectionCompartment.reconfigure(selectionDrawExtension(starry)),
+        themeCompartment.reconfigure(themeExtension(makeTheme(), effectiveDark)),
+      ],
+    });
+  }, [starry, effectiveDark]);
+
   // 切换标签时更新内容；store.content 的外部变更（大文件启动回读、编码切换重读）
   // 也要写进文档，否则恢复的 tab 编辑器永远空白。用引用比较区分「自己防抖回写」
   // 与「外部变更」：回写内容是同一引用直接短路，不做 O(N) toString
@@ -421,14 +446,16 @@ export default function CodeEditor({ tabId }: CodeEditorProps) {
 
   if (!tab) return null;
 
-  // 关键：通过外层 div 的 inline style 设置字体大小，CodeMirror 用 inherit 继承
+  // 关键：通过外层 div 的 inline style 设置字体大小，CodeMirror 用 inherit 继承。
+  // 底色用 --sf-veil（星夜流心的编辑区薄纱：文字区压暗保证可读，右侧留白透出星空），
+  // 其它皮肤回落到不透明的 --bg-primary（EDITOR_SURFACE_BACKGROUND 的 fallback）
   return (
     <div
       ref={containerRef}
       style={{
         flex: 1,
         overflow: "hidden",
-        background: "var(--bg-primary)",
+        background: EDITOR_SURFACE_BACKGROUND,
         fontSize: `${fontSize}px`,
         fontFamily: fontFamily,
         lineHeight: lineHeight,

@@ -4,6 +4,7 @@ import { useTabStore } from "@/store/tabStore";
 import { useEditorStore } from "@/store/editorStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useFileDrop } from "@/hooks/useFileDrop";
+import { useStarrySkin } from "@/hooks/useStarrySkin";
 import CodeEditor from "./CodeEditor";
 import MarkdownPreview from "./MarkdownPreview";
 import HttpBlockBar from "@/components/Http/HttpBlockBar";
@@ -16,6 +17,7 @@ export default function EditorContainer() {
   const addTab = useTabStore((s) => s.addTab);
   const markdownPreviewVisible = useEditorStore((s) => s.markdownPreviewVisible);
   const hasImage = !!useSettingsStore((s) => s.backgroundImage);
+  const starry = useStarrySkin();
   const { isDragging } = useFileDrop();
 
   const isMarkdown = activeTab?.language === "markdown";
@@ -44,11 +46,14 @@ export default function EditorContainer() {
   if (!activeTabId || tabs.length === 0) {
     return (
       <div
+        className={starry ? "sf-text-shadow" : undefined}
         style={{
           position: "relative",
           flex: 1, display: "flex", flexDirection: "column",
           alignItems: "center", justifyContent: "center", gap: 24,
-          background: hasImage ? "transparent" : "var(--bg-primary)", color: "var(--text-secondary)",
+          // 星夜流心：空状态保持透明，星空完整可见（「打开软件第一眼」）；其它皮肤维持原底色
+          background: hasImage || starry ? "transparent" : "var(--bg-primary)",
+          color: "var(--text-secondary)",
         }}
       >
         <FileText size={64} style={{ opacity: 0.2 }} />
@@ -58,16 +63,30 @@ export default function EditorContainer() {
         </div>
         <button
           onClick={() => addTab()}
+          className={starry ? "sf-btn-accent" : undefined}
           style={{
             display: "flex", alignItems: "center", gap: 8,
             padding: "10px 20px", borderRadius: 8,
-            background: "var(--accent)", color: "var(--bg-primary)",
-            fontSize: 14, fontWeight: 500,
-            cursor: "pointer",
-            transition: "all 0.2s",
+            // 星夜流心的渐变底 / 光晕 / 悬停由 .sf-btn-accent 提供；其它皮肤维持原样
+            ...(starry
+              ? { border: "none", cursor: "pointer", fontSize: 14, fontWeight: 500, transition: "filter 150ms ease, transform 150ms ease" }
+              : {
+                  background: "var(--accent)",
+                  // 强调色底上的文字：本皮肤下 --bg-primary 透明，必须用不透明实色
+                  color: "var(--bg-solid, var(--bg-primary))",
+                  fontSize: 14, fontWeight: 500,
+                  cursor: "pointer",
+                  transition: "all 0.2s",
+                }),
           }}
-          onMouseEnter={(e) => (e.currentTarget.style.background = "var(--accent-hover)")}
-          onMouseLeave={(e) => (e.currentTarget.style.background = "var(--accent)")}
+          onMouseEnter={(e) => {
+            if (starry) return; // 星夜的悬停（提亮 + 光晕）交给 .sf-btn-accent:hover
+            e.currentTarget.style.background = "var(--accent-hover)";
+          }}
+          onMouseLeave={(e) => {
+            if (starry) return;
+            e.currentTarget.style.background = "var(--accent)";
+          }}
         >
           <Plus size={16} /> 新建便签
         </button>

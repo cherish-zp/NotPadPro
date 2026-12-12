@@ -36,7 +36,7 @@ export default function HttpBlockBar({ content }: HttpBlockBarProps) {
         borderBottom: "0.5px solid var(--border)",
         overflowX: "auto",
         flexShrink: 0,
-        background: "var(--bg-surface)",
+        background: "var(--bg-secondary)",
       }}
     >
       <span style={{ fontSize: 11, color: "var(--text-tertiary)", flexShrink: 0 }}>

@@ -175,3 +175,74 @@ describe("loadSettings 设置结构版本迁移", () => {
     expect(useSettingsStore.getState().skin).toBe("pink");
   });
 });
+
+describe("皮肤链路：皮肤 class / 强调色接管 / 强制深色", () => {
+  /** stub document 并交出 spy，便于断言 classList / 内联变量 */
+  function stubDocWithSpies() {
+    const classList = { remove: vi.fn(), add: vi.fn(), toggle: vi.fn() };
+    const style = { setProperty: vi.fn(), removeProperty: vi.fn() };
+    vi.stubGlobal("document", { documentElement: { classList, style }, body: { style: {} } });
+    return { classList, style };
+  }
+  const toggles = (classList: { toggle: ReturnType<typeof vi.fn> }, cls: string) =>
+    classList.toggle.mock.calls.filter((c) => c[0] === cls).map((c) => c[1]);
+  const setNames = (style: { setProperty: ReturnType<typeof vi.fn> }) =>
+    style.setProperty.mock.calls.map((c) => c[0]);
+
+  it("星夜流心：挂皮肤 class，且不再写入内联 --accent/--selection/--accent-glow（皮肤令牌接管强调色）", () => {
+    const { classList, style } = stubDocWithSpies();
+    localStorage.setItem(
+      "novaedit-settings",
+      JSON.stringify({ skin: "starryFlow", accentColor: "#f38ba8", theme: "light", settingsVersion: 2 })
+    );
+    useSettingsStore.getState().loadSettings();
+    expect(toggles(classList, "skin-starry-flow")).toEqual([true]);
+    expect(setNames(style)).not.toContain("--accent");
+    expect(setNames(style)).not.toContain("--selection");
+    expect(setNames(style)).not.toContain("--accent-glow");
+  });
+
+  it("默认皮肤：照常把用户强调色写成内联变量", () => {
+    const { classList, style } = stubDocWithSpies();
+    localStorage.setItem(
+      "novaedit-settings",
+      JSON.stringify({ skin: "default", accentColor: "#f38ba8", theme: "light", settingsVersion: 2 })
+    );
+    useSettingsStore.getState().loadSettings();
+    expect(toggles(classList, "skin-starry-flow")).toEqual([false]);
+    const accent = style.setProperty.mock.calls.find((c) => c[0] === "--accent");
+    expect(accent?.[1]).toMatch(/#f38ba8/i);
+  });
+
+  it("从星夜流心切回默认皮肤：恢复用户强调色的内联变量", () => {
+    const { style } = stubDocWithSpies();
+    useSettingsStore.setState({ skin: "starryFlow", accentColor: "#f38ba8" });
+    useSettingsStore.getState().updateSetting("skin", "default");
+    const accent = style.setProperty.mock.calls.find((c) => c[0] === "--accent");
+    expect(accent?.[1]).toMatch(/#f38ba8/i);
+  });
+
+  it("皮肤接管强调色期间修改强调色：先存下来，不写内联变量", () => {
+    const { style } = stubDocWithSpies();
+    useSettingsStore.setState({ skin: "starryFlow", accentColor: "#f38ba8" });
+    useSettingsStore.getState().updateSetting("accentColor", "#ec4899");
+    expect(useSettingsStore.getState().accentColor).toBe("#ec4899");
+    expect(setNames(style)).not.toContain("--accent");
+  });
+
+  it("星夜流心强制深色：theme=light 也挂 .dark（表单控件 / CodeMirror 基础主题走深色）", () => {
+    const { classList } = stubDocWithSpies();
+    localStorage.setItem(
+      "novaedit-settings",
+      JSON.stringify({ skin: "starryFlow", theme: "light", settingsVersion: 2 })
+    );
+    useSettingsStore.getState().loadSettings();
+    expect(classList.add).toHaveBeenCalledWith("dark");
+  });
+
+  it("没有设置存档时也挂上默认皮肤 class（原先 html 不带任何皮肤 class）", () => {
+    const { classList } = stubDocWithSpies();
+    useSettingsStore.getState().loadSettings();
+    expect(toggles(classList, "skin-starry-flow")).toEqual([true]);
+  });
+});

@@ -133,7 +133,7 @@ export default function SettingsPanel() {
                       style={{
                         padding: "6px 16px", borderRadius: 8, fontSize: 13,
                         background: settings.theme === t ? "var(--accent)" : "var(--bg-hover)",
-                        color: settings.theme === t ? "var(--bg-primary)" : "var(--text-primary)",
+                        color: settings.theme === t ? "var(--bg-solid, var(--bg-primary))" : "var(--text-primary)",
                         cursor: "pointer",
                       }}>
                       {{ dark: "深色", light: "浅色", system: "跟随系统" }[t]}
@@ -394,7 +394,7 @@ function AboutTab() {
     ...btn,
     border: "none",
     background: "var(--accent)",
-    color: "var(--bg-primary)",
+    color: "var(--bg-solid, var(--bg-primary))",
   };
   const hoverPrimary = (e: React.MouseEvent<HTMLButtonElement>) =>
     (e.currentTarget.style.background = "var(--accent-hover)");

@@ -13,6 +13,8 @@ import { noteTabEntries } from "@/utils/noteTabs";
 import { classifyFileExtension } from "@/utils/quarantine";
 import { openPathAsTab, languageForPath } from "@/utils/openFile";
 import { useTauri } from "@/hooks/useTauri";
+import { useStarrySkin } from "@/hooks/useStarrySkin";
+import { useRipple } from "@/components/Common/Ripple";
 import { scrollContainerStyle } from "./panelLayout";
 import type { TabColor, FileTreeNode } from "@/types";
 
@@ -29,6 +31,81 @@ export default function NotesPanel() {
 
 export function FileTreePanel() {
   return <FileTreeSection />;
+}
+
+interface PanelIconButtonProps {
+  title: string;
+  onClick: () => void;
+  children: React.ReactNode;
+  /** 开关型按钮的当前态（如「搜索」展开中）：开启时用强调色 / 选中态；非开关按钮不传 */
+  active?: boolean;
+}
+
+/**
+ * 面板头部的小图标按钮（24×24）。
+ *
+ * 星夜流心：挂 sf-icon-btn（开启的开关再加 sf-active）并接入点击光波；悬停发光 / 按下缩放 /
+ * focus 发光环由样式表负责，所以不再写会盖掉类样式的内联 color / background，也不挂悬停脚本。
+ * 其它皮肤保持原有内联样式与悬停脚本，不产生任何皮肤专属 DOM
+ *（无障碍属性同样只在星夜下补，保证其它皮肤的 DOM 与改造前完全一致）。
+ */
+function PanelIconButton({ title, onClick, children, active = false }: PanelIconButtonProps) {
+  const starry = useStarrySkin();
+  const ripple = useRipple(starry);
+
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      aria-label={starry ? title : undefined}
+      className={starry ? (active ? "sf-icon-btn sf-active" : "sf-icon-btn") : undefined}
+      onPointerDown={ripple.onPointerDown}
+      style={{
+        display: "flex", alignItems: "center", justifyContent: "center",
+        width: 24, height: 24, borderRadius: 6,
+        // 星夜：color / background 交给 .sf-icon-btn / .sf-active（内联值会盖掉类样式）
+        color: starry ? undefined : active ? "var(--accent)" : "var(--text-secondary)",
+        background: starry ? undefined : active ? "var(--bg-hover)" : "transparent",
+        cursor: "pointer",
+      }}
+      onMouseEnter={starry ? undefined : (e) => (e.currentTarget.style.background = "var(--bg-hover)")}
+      onMouseLeave={starry ? undefined : (e) => { if (!active) e.currentTarget.style.background = "transparent"; }}
+    >
+      {children}
+      {ripple.layer}
+    </button>
+  );
+}
+
+interface PanelSearchInputProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}
+
+/**
+ * 面板头部的搜索框。星夜流心挂 sf-input（深海蓝底 + 聚焦发光由样式表负责，不再写会盖掉
+ * 类样式的内联 background / border / color）；其它皮肤保持原内联样式。
+ */
+function PanelSearchInput({ value, onChange, placeholder }: PanelSearchInputProps) {
+  const starry = useStarrySkin();
+  return (
+    <input
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      autoFocus
+      className={starry ? "sf-input" : undefined}
+      style={{
+        width: "100%", padding: "4px 8px", fontSize: 12,
+        background: starry ? undefined : "var(--bg-primary)",
+        border: starry ? undefined : "1px solid var(--border)",
+        borderRadius: 6,
+        color: starry ? undefined : "var(--text-primary)",
+        outline: "none",
+      }}
+    />
+  );
 }
 
 /* ──────────── 便签区域 ──────────── */
@@ -185,51 +262,19 @@ function NotesSection() {
           <StickyNote size={12} /> 便签
         </span>
         <div style={{ display: "flex", gap: 2 }}>
-          <button
-            onClick={() => setShowSearch(!showSearch)}
-            title="搜索便签"
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              width: 24, height: 24, borderRadius: 6,
-              color: showSearch ? "var(--accent)" : "var(--text-secondary)",
-              background: showSearch ? "var(--bg-hover)" : "transparent",
-              cursor: "pointer",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-hover)")}
-            onMouseLeave={(e) => { if (!showSearch) e.currentTarget.style.background = "transparent"; }}
-          >
+          <PanelIconButton title="搜索便签" active={showSearch} onClick={() => setShowSearch(!showSearch)}>
             <Search size={12} />
-          </button>
-          <button
-            onClick={() => addTab()}
-            title="新建便签 (⌘N)"
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              width: 24, height: 24, borderRadius: 6,
-              color: "var(--text-secondary)", background: "transparent", cursor: "pointer",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-hover)")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-          >
+          </PanelIconButton>
+          <PanelIconButton title="新建便签 (⌘N)" onClick={() => addTab()}>
             <Plus size={13} />
-          </button>
+          </PanelIconButton>
         </div>
       </div>
 
       {/* Search */}
       {showSearch && (
         <div style={{ padding: "4px 10px", flexShrink: 0 }}>
-          <input
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            placeholder="搜索便签..."
-            autoFocus
-            style={{
-              width: "100%", padding: "4px 8px", fontSize: 12,
-              background: "var(--bg-primary)", border: "1px solid var(--border)",
-              borderRadius: 6, color: "var(--text-primary)", outline: "none",
-            }}
-          />
+          <PanelSearchInput value={filter} onChange={setFilter} placeholder="搜索便签..." />
         </div>
       )}
 
@@ -334,9 +379,23 @@ const TreeNodeRow = memo(function TreeNodeRow({
   onDragLeave,
   onDrop,
 }: TreeNodeRowProps) {
+  const starry = useStarrySkin();
+  // 该行是否就是当前激活标签对应的文件。选择器返回布尔值：只有「选中状态真的翻转」的行会重渲染，
+  // 击键替换 tabs 数组不会让文件树跟着重渲染；非星夜皮肤恒为 false，等于没有这次订阅
+  const selected = useTabStore((s) =>
+    starry && !node.isDir && s.tabs.find((t) => t.id === s.activeTabId)?.filePath === node.path
+  );
+  // 非星夜时悬停脚本直接往行上写内联 background，而它不在 React 的 style 里——换到星夜时
+  // 不会被 React 清掉，残留的内联值会盖掉 .sf-item:hover / .sf-selected 的底色，这里手动清
+  const rowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (starry && rowRef.current) rowRef.current.style.background = "";
+  }, [starry]);
+
   return (
     <div>
       <div
+        ref={rowRef}
         draggable
         onDragStart={(e) => onDragStart(e, node)}
         onDragEnd={onDragEnd}
@@ -345,16 +404,22 @@ const TreeNodeRow = memo(function TreeNodeRow({
         onDragOver={node.isDir ? (e) => onDragOver(e, node) : undefined}
         onDragLeave={node.isDir ? () => onDragLeave(node) : undefined}
         onDrop={node.isDir ? (e) => onDrop(e, node) : undefined}
+        className={starry ? (selected ? "sf-item sf-selected sf-flow-line sf-flow-border" : "sf-item") : undefined}
         style={{
           display: "flex", alignItems: "center", gap: 4,
           padding: "3px 8px 3px " + (8 + depth * 16) + "px",
-          fontSize: 13, cursor: "pointer", color: "var(--text-primary)",
+          fontSize: 13, cursor: "pointer",
+          // 星夜：文字色 / 悬停底色交给 .sf-item / .sf-selected
+          color: starry ? undefined : "var(--text-primary)",
           borderRadius: 4,
           outline: dragOverPath === node.path && node.isDir ? "1px dashed var(--accent)" : "none",
           outlineOffset: -1,
+          // 星夜：流光边框 / 指示线的定位与裁切
+          position: starry ? "relative" : undefined,
+          overflow: starry ? "hidden" : undefined,
         }}
-        onMouseEnter={(e) => { if (dragOverPath !== node.path) e.currentTarget.style.background = "var(--bg-hover)"; }}
-        onMouseLeave={(e) => { if (dragOverPath !== node.path) e.currentTarget.style.background = "none"; }}
+        onMouseEnter={starry ? undefined : (e) => { if (dragOverPath !== node.path) e.currentTarget.style.background = "var(--bg-hover)"; }}
+        onMouseLeave={starry ? undefined : (e) => { if (dragOverPath !== node.path) e.currentTarget.style.background = "none"; }}
       >
         {node.isDir ? (
           node.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />
@@ -669,65 +734,33 @@ function FileTreeSection() {
           <FolderOpen size={12} /> 文件
         </span>
         <div style={{ display: "flex", gap: 2 }}>
-          <button
-            onClick={() => { setShowFileSearch(!showFileSearch); if (showFileSearch) setFileSearchQuery(""); }}
+          <PanelIconButton
             title="搜索文件"
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              width: 24, height: 24, borderRadius: 6,
-              color: showFileSearch ? "var(--accent)" : "var(--text-secondary)",
-              background: showFileSearch ? "var(--bg-hover)" : "transparent",
-              cursor: "pointer",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-hover)")}
-            onMouseLeave={(e) => { if (!showFileSearch) e.currentTarget.style.background = "transparent"; }}
+            active={showFileSearch}
+            onClick={() => { setShowFileSearch(!showFileSearch); if (showFileSearch) setFileSearchQuery(""); }}
           >
             <Search size={12} />
-          </button>
-          <button
-            onClick={toggleShowHidden}
+          </PanelIconButton>
+          <PanelIconButton
             title={showHidden ? "隐藏以点开头的文件" : "显示隐藏文件"}
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              width: 24, height: 24, borderRadius: 6,
-              color: showHidden ? "var(--accent)" : "var(--text-secondary)",
-              background: showHidden ? "var(--bg-hover)" : "transparent",
-              cursor: "pointer",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-hover)")}
-            onMouseLeave={(e) => { if (!showHidden) e.currentTarget.style.background = "transparent"; }}
+            active={showHidden}
+            onClick={toggleShowHidden}
           >
             {showHidden ? <Eye size={12} /> : <EyeOff size={12} />}
-          </button>
-          <button
-            onClick={handleOpenFolder}
-            title="打开文件夹"
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              width: 24, height: 24, borderRadius: 6,
-              color: "var(--text-secondary)", background: "transparent", cursor: "pointer",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-hover)")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-          >
+          </PanelIconButton>
+          <PanelIconButton title="打开文件夹" onClick={handleOpenFolder}>
             <FolderOpen size={13} />
-          </button>
+          </PanelIconButton>
         </div>
       </div>
 
       {/* Search input */}
       {showFileSearch && tree.length > 0 && (
         <div style={{ padding: "4px 10px", flexShrink: 0 }}>
-          <input
+          <PanelSearchInput
             value={fileSearchQuery}
-            onChange={(e) => setFileSearchQuery(e.target.value)}
+            onChange={setFileSearchQuery}
             placeholder="搜索文件或文件夹..."
-            autoFocus
-            style={{
-              width: "100%", padding: "4px 8px", fontSize: 12,
-              background: "var(--bg-primary)", border: "1px solid var(--border)",
-              borderRadius: 6, color: "var(--text-primary)", outline: "none",
-            }}
           />
         </div>
       )}
@@ -746,7 +779,9 @@ function FileTreeSection() {
               onClick={handleOpenFolder}
               style={{
                 padding: "7px 16px", borderRadius: 8, fontSize: 12, fontWeight: 600,
-                background: "var(--accent)", color: "#fff", cursor: "pointer", border: "none",
+                // 「强调色上的文字」必须是不透明实色：星夜流心下 --bg-solid 是午夜蓝；
+                // 其它皮肤未定义 --bg-solid，回落为原来的 #fff
+                background: "var(--accent)", color: "var(--bg-solid, #fff)", cursor: "pointer", border: "none",
               }}
             >
               打开文件夹
@@ -829,7 +864,8 @@ function FileTreeSection() {
             onClick={handleConfirmDelete}
             style={{
               padding: "7px 16px", borderRadius: 8, fontSize: 13,
-              background: "var(--error)", color: "#fff", cursor: "pointer", border: "none", fontWeight: 600,
+              // 实色按钮上的文字同理：星夜流心下用 --bg-solid（比白色在这个底色上更清晰），其它皮肤回落 #fff
+              background: "var(--error)", color: "var(--bg-solid, #fff)", cursor: "pointer", border: "none", fontWeight: 600,
             }}
           >
             删除

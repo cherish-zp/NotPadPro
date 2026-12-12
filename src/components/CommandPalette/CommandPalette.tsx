@@ -3,11 +3,46 @@ import { useEditorStore } from "@/store/editorStore";
 import { useTabStore } from "@/store/tabStore";
 import { useSearchStore } from "@/store/searchStore";
 import { useSettingsStore } from "@/store/settingsStore";
+import { useStarrySkin } from "@/hooks/useStarrySkin";
+import { useRipple } from "@/components/Common/Ripple";
 import { createCommands, type Command } from "@/utils/commands";
+
+/**
+ * 命令行。星夜流心：挂 sf-item（悬停柔和提亮）+ 点击光波，当前选中行再加 sf-selected
+ * （蓝紫渐变底 + 呼吸光）——底色 / 文字色全由类提供，不再内联。其它皮肤保持原样。
+ */
+function CommandRow({ selected, onHover, onRun, children }: {
+  selected: boolean;
+  onHover: () => void;
+  onRun: () => void;
+  children: React.ReactNode;
+}) {
+  const starry = useStarrySkin();
+  const ripple = useRipple(starry);
+  return (
+    <button
+      className={starry ? (selected ? "sf-item sf-selected" : "sf-item") : undefined}
+      onPointerDown={starry ? ripple.onPointerDown : undefined}
+      onClick={onRun}
+      style={{
+        display: "flex", alignItems: "center", gap: 10,
+        width: "100%", padding: "8px 16px", fontSize: 13,
+        background: starry ? undefined : selected ? "var(--bg-hover)" : "transparent",
+        color: starry ? undefined : "var(--text-primary)", cursor: "pointer", textAlign: "left",
+      }}
+      onMouseEnter={onHover}
+    >
+      {children}
+      {ripple.layer}
+    </button>
+  );
+}
 
 export default function CommandPalette() {
   const isOpen = useEditorStore((s) => s.commandPaletteOpen);
   const setOpen = useEditorStore((s) => s.setCommandPaletteOpen);
+  // 星夜流心：面板挂 sf-glass-card sf-enter、输入框挂 sf-input，并去掉会盖住类样式的内联值
+  const starry = useStarrySkin();
   const [query, setQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -74,16 +109,20 @@ export default function CommandPalette() {
       onClick={() => setOpen(false)}
     >
       <div
+        className={starry ? "sf-glass-card sf-enter" : undefined}
         style={{
-          width: 520, maxHeight: 420, background: "var(--bg-surface)",
-          borderRadius: 12, border: "1px solid var(--border)",
-          boxShadow: "0 16px 48px rgba(0,0,0,0.4)", overflow: "hidden",
-          animation: "scaleIn 0.1s ease",
+          width: 520, maxHeight: 420,
+          background: starry ? undefined : "var(--bg-surface)",
+          borderRadius: 12,
+          border: starry ? undefined : "1px solid var(--border)",
+          boxShadow: starry ? undefined : "0 16px 48px rgba(0,0,0,0.4)", overflow: "hidden",
+          animation: starry ? undefined : "scaleIn 0.1s ease",
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <input
           ref={inputRef}
+          className={starry ? "sf-input" : undefined}
           value={query}
           onChange={(e) => { setQuery(e.target.value); setSelectedIdx(0); }}
           onKeyDown={(e) => {
@@ -94,41 +133,42 @@ export default function CommandPalette() {
           }}
           placeholder="输入命令..."
           style={{
-            width: "100%", padding: "12px 16px", fontSize: 15,
-            background: "transparent", border: "none",
-            borderBottom: "1px solid var(--border)",
-            color: "var(--text-primary)", outline: "none",
+            // 星夜流心：内缩成圆角搜索框——sf-input 聚焦时的发光光环才不会被面板的 overflow:hidden 裁掉
+            display: starry ? "block" : undefined,
+            width: starry ? "calc(100% - 24px)" : "100%", margin: starry ? "10px 12px 8px" : undefined,
+            padding: "12px 16px", fontSize: 15,
+            background: starry ? undefined : "transparent", border: starry ? undefined : "none",
+            borderBottom: starry ? undefined : "1px solid var(--border)",
+            color: starry ? undefined : "var(--text-primary)", outline: "none",
+            borderRadius: starry ? 8 : undefined,
           }}
         />
-        <div style={{ maxHeight: 360, overflowY: "auto" }}>
+        {/* 星夜流心下输入框多了上下外边距，列表相应收矮，面板总高不变 */}
+        <div style={{ maxHeight: starry ? 350 : 360, overflowY: "auto" }}>
           {filtered.length === 0 ? (
             <div style={{ padding: 24, textAlign: "center", color: "var(--text-secondary)", fontSize: 13 }}>
               没有匹配的命令
             </div>
           ) : (
             filtered.map((cmd, i) => (
-              <button
+              <CommandRow
                 key={cmd.id}
-                onClick={() => execute(cmd)}
-                style={{
-                  display: "flex", alignItems: "center", gap: 10,
-                  width: "100%", padding: "8px 16px", fontSize: 13,
-                  background: i === selectedIdx ? "var(--bg-hover)" : "transparent",
-                  color: "var(--text-primary)", cursor: "pointer", textAlign: "left",
-                }}
-                onMouseEnter={() => setSelectedIdx(i)}
+                selected={i === selectedIdx}
+                onHover={() => setSelectedIdx(i)}
+                onRun={() => execute(cmd)}
               >
                 <span style={{ flex: 1 }}>{cmd.label}</span>
                 <span style={{ fontSize: 11, color: "var(--text-secondary)", opacity: 0.6 }}>{cmd.category}</span>
                 {cmd.shortcut && (
                   <span style={{
                     fontSize: 11, padding: "2px 6px", borderRadius: 4,
-                    background: "var(--bg-primary)", color: "var(--text-secondary)",
+                    // 星夜流心下 --bg-primary 是透明的，小标签改用半透明的 --bg-tertiary 做底
+                    background: starry ? "var(--bg-tertiary)" : "var(--bg-primary)", color: "var(--text-secondary)",
                   }}>
                     {cmd.shortcut}
                   </span>
                 )}
-              </button>
+              </CommandRow>
             ))
           )}
         </div>

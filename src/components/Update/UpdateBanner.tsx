@@ -33,7 +33,7 @@ export default function UpdateBanner() {
     padding: "6px 14px",
     borderRadius: 8,
     background: "var(--accent)",
-    color: "var(--bg-primary)",
+    color: "var(--bg-solid, var(--bg-primary))",
     border: "none",
     fontSize: 13,
     fontWeight: 500,
@@ -74,7 +74,7 @@ export default function UpdateBanner() {
     gap: 12,
     padding: "12px 14px",
     borderRadius: 12,
-    background: "var(--bg-primary)",
+    background: "var(--bg-surface)",
     border: "1px solid var(--border)",
     boxShadow: "0 8px 28px rgba(0, 0, 0, 0.18)",
   };

@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { AppSettings } from "@/types";
 import { darkenHex, hexToRgb, normalizeHex } from "@/utils/color";
+import { isDarkSkin } from "@/utils/skin/skinTheme";
 
 const SETTINGS_KEY = "novaedit-settings";
 // 设置结构版本：loadSettings 依赖它区分「旧系统默认值」与「用户主动选择」。
@@ -62,16 +63,19 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
   updateSetting: (key, value) => {
     set({ [key]: value } as any);
     if (key === "theme") {
-      applyTheme(value as string);
+      applyTheme(value as string, get().skin);
     }
     if (key === "skin") {
+      // 皮肤自带强调色/明暗：挂 class 的同时同步 .dark（星夜流心强制深色）
       applySkin(value as string, get().accentColor);
+      applyTheme(get().theme, value as string);
     }
     if (key === "backgroundImage") {
       applyBackgroundImage(value as string);
     }
     if (key === "accentColor") {
-      applyAccentColor(value as string);
+      // 接管型皮肤（少女粉/星夜流心）期间只存值，切回默认皮肤时才写内联变量
+      applyAccentColor(value as string, get().skin);
     }
     if (key === "windowOpacity") {
       applyWindowOpacity(value as number);
@@ -84,10 +88,10 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
     // 取消未触发的防抖写入后同步落盘，保持 reset 即时生效的原行为
     cancelScheduledSettingsSave();
     set(DEFAULTS);
-    applyTheme(DEFAULTS.theme);
+    applyAccentColor(DEFAULTS.accentColor, DEFAULTS.skin);
     applySkin(DEFAULTS.skin, DEFAULTS.accentColor);
+    applyTheme(DEFAULTS.theme, DEFAULTS.skin);
     applyBackgroundImage(DEFAULTS.backgroundImage);
-    applyAccentColor(DEFAULTS.accentColor);
     applyWindowOpacity(DEFAULTS.windowOpacity);
     get().saveSettings();
   },
@@ -123,13 +127,20 @@ export const useSettingsStore = create<SettingsStore>((set, get) => ({
           raw.settingsVersion = 2;
         }
         set({ ...DEFAULTS, ...parsed });
-        applyTheme(parsed.theme || DEFAULTS.theme);
-        applySkin(parsed.skin || DEFAULTS.skin, parsed.accentColor || DEFAULTS.accentColor);
+        const skin = parsed.skin || DEFAULTS.skin;
+        const accent = parsed.accentColor || DEFAULTS.accentColor;
+        applyTheme(parsed.theme || DEFAULTS.theme, skin);
+        // 顺序不能反：先写强调色，再挂皮肤 class——少女粉/星夜流心会清掉内联强调色变量。
+        // 原先是 applySkin 之后又 applyAccentColor，把皮肤令牌盖回了用户强调色
+        applyAccentColor(accent, skin);
+        applySkin(skin, accent);
         applyBackgroundImage(parsed.backgroundImage || DEFAULTS.backgroundImage);
-        applyAccentColor(parsed.accentColor || DEFAULTS.accentColor);
         applyWindowOpacity(parsed.windowOpacity ?? DEFAULTS.windowOpacity);
       } else {
-        applyAccentColor(DEFAULTS.accentColor);
+        // 没有存档也要挂默认皮肤 class：否则 store 是星夜流心、html 却不带任何皮肤 class
+        applyAccentColor(DEFAULTS.accentColor, DEFAULTS.skin);
+        applySkin(DEFAULTS.skin, DEFAULTS.accentColor);
+        applyTheme(DEFAULTS.theme, DEFAULTS.skin);
       }
     } catch {
       // ignore
@@ -177,13 +188,16 @@ if (typeof window !== "undefined") {
   });
 }
 
-// :root 默认就是冷白，只有深色模式才加 .dark
-function applyTheme(theme: string) {
+// :root 默认就是冷白，只有深色模式才加 .dark。
+// skin 参与：星夜流心这类自带明暗的皮肤强制深色（见 utils/skin/skinTheme.ts）
+function applyTheme(theme: string, skin?: string) {
   const root = document.documentElement;
   root.classList.remove("dark");
-  if (theme === "dark") {
+  if (isDarkSkin(skin) || theme === "dark") {
     root.classList.add("dark");
-  } else if (theme === "system") {
+    return;
+  }
+  if (theme === "system") {
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     if (prefersDark) {
       root.classList.add("dark");
@@ -192,9 +206,15 @@ function applyTheme(theme: string) {
   // "light" 不需要加任何类，:root 就是冷白
 }
 
+// 少女粉 / 星夜流心自带强调色令牌：接管期间不往 html 写内联强调色变量
+function skinTakesOverAccent(skin?: string): boolean {
+  return skin === "pink" || skin === "starryFlow";
+}
+
 // 把强调色写到 CSS 变量上，让全局 var(--accent) / var(--accent-hover) / var(--selection) 跟随
-function applyAccentColor(color: string) {
+function applyAccentColor(color: string, skin?: string) {
   if (!color) return;
+  if (skinTakesOverAccent(skin)) return;
   const hex = normalizeHex(color, "#2563eb");
   const hover = darkenHex(hex, 0.12, "#2563eb");
   const { r, g, b } = hexToRgb(hex, "#2563eb");
