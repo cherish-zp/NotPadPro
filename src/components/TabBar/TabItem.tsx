@@ -73,20 +73,22 @@ function TabItem({
         gap: 0,
         padding: "5px 6px 5px 0",
         cursor: "pointer",
-        // 星夜：选中 / 悬停底色交给 .sf-selected / .sf-item:hover，不再写内联 background
+        // 星夜：选中 / 悬停底色交给 .sf-selected / .sf-item:hover，不再写内联 background。
+        // 其它皮肤：选中 = 冷蓝浅底（--row-selected，替代发灰的旧底色），悬停 = 圆角灰底
         background: starry
           ? undefined
           : isActive
-            ? "var(--bg-secondary)"
-            : (hovered ? "var(--bg-secondary)" : "transparent"),
-        // 左侧 3px 占位始终保留（动效不改变布局）；星夜时不再上色，指示线改由 .sf-flow-line 的伪元素绘制
-        borderLeft: !starry && isActive ? `3px solid ${tab.color || "var(--accent)"}` : "3px solid transparent",
+            ? "var(--row-selected, var(--bg-secondary))"
+            : (hovered ? "var(--bg-hover)" : "transparent"),
+        // 左侧 2px 强调条始终保留占位（动效不改变布局）；星夜时不再上色，指示线改由 .sf-flow-line 的伪元素绘制
+        borderLeft: !starry && isActive ? `2px solid ${tab.color || "var(--accent)"}` : "2px solid transparent",
         // 星夜：颜色 / 阴影的过渡交给 .sf-item
         transition: starry ? undefined : "background 0.15s",
         position: "relative",
         minHeight: 30,
-        // 星夜：圆角 + 裁切，供流光边框 / 指示线使用
-        borderRadius: starry ? 6 : undefined,
+        // 行间 2px 间距 + 圆角（列表不再像表格）；星夜的圆角 + 裁切供流光边框 / 指示线使用
+        marginBottom: 2,
+        borderRadius: 6,
         overflow: starry ? "hidden" : undefined,
       }}
     >

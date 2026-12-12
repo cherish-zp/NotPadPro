@@ -75,7 +75,11 @@
 
   /* ── 编辑区 ── */
   --gutter-bg: rgba(245, 245, 247, 0.6);
-  --active-line: rgba(0, 0, 0, 0.03);
+  --gutter-text: #C4C7CC; /* 行号：中性灰，阅读锚点（精修 6 项） */
+  --active-line: #F5F6F8; /* 当前行：近白冷灰底 + 左侧强调竖条（见 .cm-activeLine） */
+  --panel-edge: #EDEEF0; /* 左右分栏 1px 边界（不加阴影） */
+  --sidebar-bg: #F0F1F4; /* 侧边栏：比主背景降一档明度 */
+  --row-selected: rgba(59, 107, 245, 0.08); /* 侧栏选中行：冷蓝浅底（替代发灰的旧底色） */
 
   /* ── 字体 ── */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
@@ -137,7 +141,11 @@
 
   /* ── 编辑区 ── */
   --gutter-bg: rgba(28, 28, 28, 0.6);
+  --gutter-text: #8892ad;
   --active-line: rgba(255, 255, 255, 0.03);
+  --panel-edge: rgba(255, 255, 255, 0.08);
+  --sidebar-bg: #191919;
+  --row-selected: rgba(107, 170, 255, 0.1);
 }
 
 /* ═══════════════════════════════════════════
@@ -369,7 +377,7 @@ input:focus, textarea:focus, select:focus {
   -webkit-backdrop-filter: blur(20px) saturate(1.6);
   backdrop-filter: blur(20px) saturate(1.6);
   border-right: 0.5px solid var(--border);
-  color: var(--text-tertiary);
+  color: var(--gutter-text);
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
@@ -381,6 +389,7 @@ input:focus, textarea:focus, select:focus {
 
 .cm-editor .cm-activeLine {
   background: var(--active-line);
+  box-shadow: inset 2px 0 0 var(--accent-soft); /* 当前行左缘强调竖条 */
 }
 
 .cm-editor .cm-selectionBackground {
@@ -714,26 +723,27 @@ html.has-bg-image #root {
 
 :root {
   /* ── 语法高亮（浅色） ── */
-  --hl-keyword: #7c3aed; /* 关键字 */
-  --hl-operator: #0ea5e9; /* 运算符 / 函数名 */
-  --hl-special: #ef4444; /* special(variableName)：this、self 等 */
-  --hl-type: #eab308; /* 类型名 / className / meta */
-  --hl-atom: #f97316; /* 原子字面量（null/undefined 等） */
-  --hl-number: #f97316; /* 数字字面量 */
-  --hl-bool: #f97316; /* 布尔字面量 */
-  --hl-definition: #3b82f6; /* 定义处变量名 / 属性名 / 链接 */
-  --hl-string: #22c55e; /* 字符串 */
-  --hl-comment: #9ca3af; /* 注释（斜体） */
-  --hl-variable: #374151; /* 普通变量名 */
-  --hl-tag: #ef4444; /* 标签名 / 正则 */
-  --hl-bracket: #6b7280; /* 括号 */
-  --hl-link: #3b82f6; /* 链接（下划线） */
-  --hl-heading: #ef4444; /* Markdown 标题（加粗） */
-  --hl-meta: #a16207; /* 文档元信息 / 注解（与 .dark 的 meta 同族色） */
-  --hl-class: #a16207; /* 类名 */
-  --hl-property: #3b82f6; /* 属性名 */
-  --hl-function: #0ea5e9; /* 函数名 */
-  --hl-regexp: #ef4444; /* 正则 */
+  /* 语法高亮（莫兰迪降饱和：红绿蓝混杂 → 灰调多彩，注释灰斜体） */
+  --hl-keyword: #8b7ec8; /* 关键字：灰紫 */
+  --hl-operator: #6b8cae; /* 运算符 / 函数名：灰蓝 */
+  --hl-special: #b07878; /* special(variableName)：陶红 */
+  --hl-type: #a3946a; /* 类型名 / className / meta：苔金 */
+  --hl-atom: #b08d66; /* 原子字面量（null/undefined 等）：暖驼 */
+  --hl-number: #b08d66; /* 数字字面量 */
+  --hl-bool: #b08d66; /* 布尔字面量 */
+  --hl-definition: #6f8fb5; /* 定义处变量名 / 属性名 / 链接：雾蓝 */
+  --hl-string: #7fa38a; /* 字符串：灰绿 */
+  --hl-comment: #9aa2ad; /* 注释（斜体）：中性灰 */
+  --hl-variable: #4a5568; /* 普通变量名 */
+  --hl-tag: #b07878; /* 标签名 / 正则 */
+  --hl-bracket: #8a94a3; /* 括号 */
+  --hl-link: #6f8fb5; /* 链接（下划线） */
+  --hl-heading: #b07878; /* Markdown 标题（加粗） */
+  --hl-meta: #a3946a; /* 文档元信息 / 注解 */
+  --hl-class: #a3946a; /* 类名 */
+  --hl-property: #6f8fb5; /* 属性名 */
+  --hl-function: #6b8cae; /* 函数名 */
+  --hl-regexp: #b07878; /* 正则 */
   --hl-search-match: rgba(250, 179, 135, 0.3); /* 搜索命中底色 */
   --hl-search-match-selected: rgba(250, 179, 135, 0.5); /* 当前搜索命中底色 */
 }

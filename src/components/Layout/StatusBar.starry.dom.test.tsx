@@ -95,7 +95,7 @@ const barOf = (c: HTMLElement) => c.firstElementChild as HTMLElement;
 /** 状态栏里的文字项（不含分隔线 / 间隔点） */
 const labels = (c: HTMLElement) =>
   [...barOf(c).querySelectorAll("span")]
-    .filter((s) => !s.classList.contains("sf-sep") && (s.textContent ?? "").trim() !== "·")
+    .filter((s) => !s.classList.contains("sf-sep") && (s.textContent ?? "").trim() !== "·" && (s.textContent ?? "").trim() !== "")
     .map((s) => (s.textContent ?? "").trim());
 /** 状态栏里每一项的 [类名, 内联样式, 文字]（皮肤来回切换后的一致性断言用；属性顺序不计） */
 const outline = (c: HTMLElement) =>
@@ -208,10 +208,12 @@ describe("StatusBar · 星夜流心", () => {
     expect(classesOf(barOf(c))).toEqual([]);
     expect(starryClasses(c)).toEqual([]);
     const defaultOutline = outline(c);
-    // 默认皮肤：间隔点回到 0.3 / 0.2，关键状态回到次级文字的透明度
+    // 默认皮肤：分隔改 1px 竖线（透明度 0.3 / 0.2 照旧），关键状态回到次级文字的透明度
+    const vline = (o: number) =>
+      `width: 1px; height: 10px; background: var(--border-strong); opacity: ${o}; flex-shrink: 0;`;
     expect(defaultOutline.map(([cls, style]) => [cls, style])).toEqual([
-      ["", "opacity: 0.7;"], ["", "opacity: 0.3;"], ["", "opacity: 0.7;"], ["", "opacity: 0.2;"], ["", "opacity: 0.7;"],
-      ["", "opacity: 0.6;"], ["", "opacity: 0.2;"], ["", "opacity: 0.6;"], ["", "opacity: 0.2;"], ["", "opacity: 0.8;"], ["", "opacity: 0.2;"], ["", "opacity: 0.6;"],
+      ["", "opacity: 0.7;"], ["", vline(0.3)], ["", "opacity: 0.7;"], ["", vline(0.2)], ["", "opacity: 0.7;"],
+      ["", "opacity: 0.6;"], ["", vline(0.2)], ["", "opacity: 0.6;"], ["", vline(0.2)], ["", "opacity: 0.8;"], ["", vline(0.2)], ["", "opacity: 0.6;"],
     ]);
     expect(labels(c)).toEqual(["行 2", "列 7", "3 行", "1.2 KB", "GBK", "CRLF", "Tab"]);
 
@@ -254,18 +256,20 @@ describe("StatusBar · 非星夜皮肤", () => {
     expect(style).toContain("color: var(--text-secondary)");
   });
 
-  it("默认皮肤：间隔点与各项透明度照旧（改造前的写法）", async () => {
+  it("默认皮肤：分隔为 1px 竖线，各项透明度照旧（精修）", async () => {
     useSettingsStore.setState({ skin: "default" });
     const c = mount(<StatusBar />);
     await settle();
     const spans = [...barOf(c).querySelectorAll("span")];
-    // 7 个文字项 + 5 个间隔点（「行 · 列」之间的点透明度是 0.3，其余 0.2）
+    // 7 个文字项 + 5 条 1px 竖线分隔（「行 / 列」之间的竖线透明度是 0.3，其余 0.2）
     expect(spans.map((s) => s.textContent?.trim())).toEqual(
-      ["行 2", "·", "列 7", "·", "3 行", "1.2 KB", "·", "GBK", "·", "CRLF", "·", "Tab"]
+      ["行 2", "", "列 7", "", "3 行", "1.2 KB", "", "GBK", "", "CRLF", "", "Tab"]
     );
+    const vline = (o: number) =>
+      `width: 1px; height: 10px; background: var(--border-strong); opacity: ${o}; flex-shrink: 0;`;
     expect(spans.map((s) => s.getAttribute("style"))).toEqual([
-      "opacity: 0.7;", "opacity: 0.3;", "opacity: 0.7;", "opacity: 0.2;", "opacity: 0.7;",
-      "opacity: 0.6;", "opacity: 0.2;", "opacity: 0.6;", "opacity: 0.2;", "opacity: 0.8;", "opacity: 0.2;", "opacity: 0.6;",
+      "opacity: 0.7;", vline(0.3), "opacity: 0.7;", vline(0.2), "opacity: 0.7;",
+      "opacity: 0.6;", vline(0.2), "opacity: 0.6;", vline(0.2), "opacity: 0.8;", vline(0.2), "opacity: 0.6;",
     ]);
     expect(labels(c)).toEqual(["行 2", "列 7", "3 行", "1.2 KB", "GBK", "CRLF", "Tab"]);
   });

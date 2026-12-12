@@ -164,9 +164,9 @@ describe("星夜流心 2.0 · 全局背景统一", () => {
   it("统一暗化遮罩是均匀色（不是渐变）：所有面板共享同一张 veil，整窗亮度一致", () => {
     const veil = token("--sf-veil");
     expect(veil).toMatch(/^rgb\(9 18 42 \/ 0\.52\)$/);
-    // 工具栏 / 内容面板 / 顶栏 / 状态栏全部引用同一令牌或同一色值
+    // 工具栏 / 顶栏 / 状态栏引用同一令牌或同一色值；侧栏内容面板比 veil 再降一档（分区靠明度差）
     expect(skinDoc.blockOf(".skin-starry-flow .sf-rail")).toContain("background: var(--sf-veil)");
-    expect(skinDoc.blockOf(".skin-starry-flow .sf-panel")).toContain("background: var(--sf-veil)");
+    expect(skinDoc.blockOf(".skin-starry-flow .sf-panel")).toContain("rgb(9 18 42 / 0.58)");
     expect(skinDoc.blockOf(".skin-starry-flow .sf-titlebar")).toContain("rgb(9 18 42 / 0.6)");
     expect(skinDoc.blockOf(".skin-starry-flow .sf-statusbar")).toContain("rgb(9 18 42 / 0.62)");
   });

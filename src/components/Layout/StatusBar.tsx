@@ -25,9 +25,16 @@ export default function StatusBar() {
   const sizeLabel = formatFileSize(size);
   const sizeTooltip = formatFileSizeTooltip(size);
 
-  // 状态项之间的分隔：星夜流心换成 sf-sep（1px×12px 渐变细线），其它皮肤沿用原来的间隔点
-  // （透明度按原值逐处传入：「行 · 列」之间是 0.3，其余是 0.2）
-  const sep = (opacity: number) => (starry ? <span className="sf-sep" /> : <span style={{ opacity }}>·</span>);
+  // 状态项之间的分隔：统一 1px 竖线（星夜流心用 sf-sep 渐变细线，其它皮肤用 --border 实线竖条）
+  const sep = (opacity: number) =>
+    starry ? (
+      <span className="sf-sep" />
+    ) : (
+      <span
+        aria-hidden
+        style={{ width: 1, height: 10, background: "var(--border-strong)", opacity, flexShrink: 0 }}
+      />
+    );
   // 关键状态（行列位置 / 编码 / 换行符）：星夜流心挂 sf-status-key——青蓝微光，颜色变化按
   // --sf-dur-base + --sf-ease 平滑过渡；其它皮肤按原透明度显示次级文字
   const keyProps = (opacity: number): React.HTMLAttributes<HTMLSpanElement> =>

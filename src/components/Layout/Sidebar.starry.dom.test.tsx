@@ -442,7 +442,7 @@ describe("SidebarContent", () => {
       mount(<SidebarContent />);
       const panel = host.firstElementChild as HTMLElement;
       expect(classesOf(panel).sort()).toEqual(["sf-panel", "sf-text-shadow"]);
-      expect(rawStyle(panel)).toEqual(LAYOUT);
+      expect(rawStyle(panel)).toEqual({ ...LAYOUT, "border-right": "1px solid var(--panel-edge, var(--border))" });
     }
   });
 
@@ -452,7 +452,11 @@ describe("SidebarContent", () => {
     const panel = host.firstElementChild as HTMLElement;
     expect(starryClasses(host)).toEqual([]);
     expect(panel.getAttribute("class")).toBeNull();
-    expect(rawStyle(panel)).toEqual({ ...LAYOUT, background: "var(--bg-primary)" });
+    expect(rawStyle(panel)).toEqual({
+      ...LAYOUT,
+      background: "var(--sidebar-bg, var(--bg-primary))",
+      "border-right": "1px solid var(--panel-edge, var(--border))",
+    });
 
     act(() => {
       useSettingsStore.setState({ backgroundImage: "/Users/me/pic.jpg" });
@@ -464,6 +468,7 @@ describe("SidebarContent", () => {
       background: "var(--glass-bg)",
       "-webkit-backdrop-filter": "var(--glass-blur)",
       "backdrop-filter": "var(--glass-blur)",
+      "border-right": "1px solid var(--panel-edge, var(--border))",
     });
   });
 
@@ -617,8 +622,8 @@ describe("Sidebar · 非星夜金样（与改造前逐字节一致）", () => {
     expect(collectGolden()).toEqual(base);
     expect(base).toMatchInlineSnapshot(`
       {
-        "contentImage": "fd74a8063b5ee1976ea019e6932299adb20937cd25ad13639f96c283e2e89992",
-        "contentNoImage": "93b6d0068e06b1b66de9d3768f6b0a94f819341620a5eec103c4aa4afd2e7413",
+        "contentImage": "1dbf64cc72d377909dbc8a60261863bea2719272e9dbcd787c277e147b80c5a5",
+        "contentNoImage": "70c43ca57e4488a5f41998ca191533a7dbf3beac4e8cab7a714700a2c7180875",
         "railActiveHover": "ce0b7a12ca710b86ee65b247380da6f345e05e039783da543263b6b670663895",
         "railHover": "9976c1931bc98c67fa065147cee7b6f5bfd898e1fce95f8fab9b7486ca4184ab",
         "railLeave": "ce0b7a12ca710b86ee65b247380da6f345e05e039783da543263b6b670663895",

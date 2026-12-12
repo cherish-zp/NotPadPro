@@ -255,12 +255,12 @@ export function SidebarContent() {
         display: "flex",
         flexDirection: "column",
         minWidth: 0,
-        // 星夜：统一覆盖层（.sf-panel = var(--sf-veil)，与编辑区同值），
-        // 底色交给类，文字靠 .sf-text-shadow 保证可读——面板不再自带另一套颜色
-        background: starry ? undefined : hasImage ? "var(--glass-bg)" : "var(--bg-primary)",
+        // 星夜：统一覆盖层（.sf-panel，比编辑区降一档明度）；
+        // 其它皮肤：--sidebar-bg（比主背景降一档明度）——分区靠明度差，边界只用 1px 细线、不加阴影
+        background: starry ? undefined : hasImage ? "var(--glass-bg)" : "var(--sidebar-bg, var(--bg-primary))",
         WebkitBackdropFilter: !starry && hasImage ? "var(--glass-blur)" : undefined,
         backdropFilter: !starry && hasImage ? "var(--glass-blur)" : undefined,
-        borderRight: "0.5px solid var(--border)",
+        borderRight: "1px solid var(--panel-edge, var(--border))",
       }}
     >
       {panel === "notes" ? (

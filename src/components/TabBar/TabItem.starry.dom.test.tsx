@@ -3,7 +3,7 @@
 //
 // 两类断言并重：
 //   1) 星夜皮肤：行挂 sf-item，选中再加 sf-selected / sf-flow-line / sf-flow-border；
-//      不写会盖掉类样式的内联值；左侧 3px 边框保持透明占位（动效不改变布局）；
+//      不写会盖掉类样式的内联值；左侧 2px 边框保持透明占位（动效不改变布局）；
 //      强调色圆点呼吸（sf-dot）、关闭按钮交给 .sf-close；
 //   2) 非星夜皮肤（默认 / 少女粉）：零改动——没有任何 sf- 类，内联样式与悬停脚本与改造前逐项一致。
 import { createHash } from "node:crypto";
@@ -21,7 +21,7 @@ import type { Tab } from "@/types";
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
 /**
- * happy-dom 解析含 var() 的简写属性时会丢信息（border-left: 3px solid var(--accent) 会被拆成
+ * happy-dom 解析含 var() 的简写属性时会丢信息（border-left: 2px solid var(--accent) 会被拆成
  * 三个值全是 var(--accent) 的 longhand；悬停脚本二次赋值后读到的还是旧值），直接读 CSSOM
  * 核对不了「组件到底写了什么」。这里改为记录每一次写入内联 style 的原始字符串：
  * React 的 style 属性与悬停脚本（e.currentTarget.style.xxx = ...）最终都经过 setProperty，
@@ -57,6 +57,8 @@ const ROW_LAYOUT = {
   cursor: "pointer",
   position: "relative",
   "min-height": "30px",
+  "margin-bottom": "2px", // 行间 2px 间距（精修）
+  "border-radius": "6px", // 圆角行（精修）
 };
 
 /** 星夜下允许与默认皮肤不同的行内联属性：底色 / 左边框颜色 / 过渡交给类，另加圆角与裁切 */
@@ -153,15 +155,15 @@ afterEach(() => {
 });
 
 describe("TabItem · 星夜流心", () => {
-  it("选中行：挂 sf-item sf-selected sf-flow-line sf-flow-border + aria-selected=true；不写内联 background，左边框保持 3px 透明占位", () => {
+  it("选中行：挂 sf-item sf-selected sf-flow-line sf-flow-border + aria-selected=true；不写内联 background，左边框保持 2px 透明占位", () => {
     setSkin("starryFlow");
     const row = mountRow(makeTab(), { isActive: true });
     expect(classesOf(row)).toEqual(["sf-item", "sf-selected", "sf-flow-line", "sf-flow-border"]);
     expect(row.getAttribute("aria-selected")).toBe("true");
     // 选中 / 悬停底色全部交给类
     expect(propNames(row)).not.toContain("background");
-    // 左边框不再上色，但 3px 占位保留（不因动效改变布局）
-    expect(rawStyle(row)["border-left"]).toBe("3px solid transparent");
+    // 左边框不再上色，但 2px 占位保留（不因动效改变布局）
+    expect(rawStyle(row)["border-left"]).toBe("2px solid transparent");
   });
 
   it("行是圆角裁切的定位上下文（流光边框 / 指示线的宿主要求）；过渡交给类，不内联 transition", () => {
@@ -170,7 +172,7 @@ describe("TabItem · 星夜流心", () => {
       const row = mountRow(makeTab(), { isActive });
       expect(rawStyle(row)).toEqual({
         ...ROW_LAYOUT,
-        "border-left": "3px solid transparent",
+        "border-left": "2px solid transparent",
         "border-radius": "6px",
         overflow: "hidden",
       });
@@ -280,8 +282,8 @@ describe("TabItem · 星夜流心", () => {
         Object.fromEntries(Object.entries(s).filter(([k]) => !ROW_SKIN_PROPS.includes(k)));
       expect(omit(starry)).toEqual(omit(plain));
       // 左边框宽度 / 样式不变，只是不再上色
-      expect(starry["border-left"]).toMatch(/^3px solid /);
-      expect(plain["border-left"]).toMatch(/^3px solid /);
+      expect(starry["border-left"]).toMatch(/^2px solid /);
+      expect(plain["border-left"]).toMatch(/^2px solid /);
     }
   });
 });
@@ -297,29 +299,29 @@ describe.each(["default", "pink"] as const)("TabItem · 非星夜皮肤（%s）�
     expect(close.hasAttribute("aria-label")).toBe(false);
   });
 
-  it("选中行内联：background var(--bg-secondary)、左边框 3px solid var(--accent)；没有圆角 / 裁切内联", () => {
+  it("选中行内联：background var(--row-selected)、左边框 2px solid var(--accent)；圆角 6 + 行距 2px（双皮肤精修）", () => {
     setSkin(skin);
     const row = mountRow(makeTab(), { isActive: true });
     expect(row.getAttribute("class")).toBeNull();
     expect(rawStyle(row)).toEqual({
       ...ROW_LAYOUT,
-      background: "var(--bg-secondary)",
-      "border-left": "3px solid var(--accent)",
+      background: "var(--row-selected, var(--bg-secondary))",
+      "border-left": "2px solid var(--accent)",
       transition: "background 0.15s",
     });
   });
 
-  it("未选中行：background transparent、左边框 3px solid transparent；悬停 → var(--bg-secondary)，移出还原", () => {
+  it("未选中行：background transparent、左边框 2px solid transparent；悬停 → var(--bg-hover)（圆角灰底），移出还原", () => {
     setSkin(skin);
     const row = mountRow(makeTab());
     expect(rawStyle(row)).toEqual({
       ...ROW_LAYOUT,
       background: "transparent",
-      "border-left": "3px solid transparent",
+      "border-left": "2px solid transparent",
       transition: "background 0.15s",
     });
     enter(row);
-    expect(rawStyle(row)).toMatchObject({ background: "var(--bg-secondary)", "border-left": "3px solid transparent" });
+    expect(rawStyle(row)).toMatchObject({ background: "var(--bg-hover)", "border-left": "2px solid transparent" });
     leave(row);
     expect(rawStyle(row)).toMatchObject({ background: "transparent" });
   });
@@ -327,10 +329,10 @@ describe.each(["default", "pink"] as const)("TabItem · 非星夜皮肤（%s）�
   it("tab.color：左边框与圆点都用自定义色（选中才给左边框上色）", () => {
     setSkin(skin);
     const active = mountRow(makeTab({ color: "#f38ba8" }), { isActive: true });
-    expect(rawStyle(active)["border-left"]).toBe("3px solid #f38ba8");
+    expect(rawStyle(active)["border-left"]).toBe("2px solid #f38ba8");
     expect(rawStyle(dotOf(active))).toMatchObject({ background: "#f38ba8" });
     const idle = mountRow(makeTab({ color: "#f38ba8" }));
-    expect(rawStyle(idle)["border-left"]).toBe("3px solid transparent");
+    expect(rawStyle(idle)["border-left"]).toBe("2px solid transparent");
     expect(rawStyle(dotOf(idle))).toMatchObject({ background: "#f38ba8" });
   });
 
@@ -434,7 +436,7 @@ describe("TabItem · 非星夜金样（与改造前逐字节一致）", () => {
    * 非星夜皮肤下的两份记录合并后的 SHA-256：
    *   1) DOM 序列化结果 —— 结构、属性、文案；
    *   2) 内联样式「逻辑值」—— 每个元素每个属性最后一次写入的原始值。必须单独记这一份：
-   *      happy-dom 的序列化会弄丢含 var() 的简写（border-left: 3px solid var(--accent) 被拆得只剩颜色）。
+   *      happy-dom 的序列化会弄丢含 var() 的简写（border-left: 2px solid var(--accent) 被拆得只剩颜色）。
    * 若确实要有意改动 TabItem 在非星夜皮肤下的 DOM：同步修改实现后执行
    *   npx vitest run src/components/TabBar/TabItem.starry.dom.test.tsx -u
    * 更新基线，并人工确认 diff 只包含预期的状态。
@@ -486,27 +488,27 @@ describe("TabItem · 非星夜金样（与改造前逐字节一致）", () => {
     return out;
   }
 
-  it("默认 / 少女粉下各状态的 DOM 与内联样式逻辑值，与改造前基线一致，且两套皮肤完全相同", () => {
+  it("默认 / 少女粉下各状态的 DOM 与内联样式逻辑值，与精修后基线一致（冷蓝选中 / 2px 强调条 / 圆角行距），且两套皮肤完全相同", () => {
     setSkin("default");
     const base = collectGolden();
     setSkin("pink");
     expect(collectGolden()).toEqual(base);
     expect(base).toMatchInlineSnapshot(`
       {
-        "active": "ee297deb88145add6beae3da93e6fe2fc66474cdf5c6440b16b2185dea7cf7f6",
-        "closeHover": "c34e65736b55a2cbbfc9f88dd5d1a85ed05f18cf5ac750c64be0d887ba26c2d5",
-        "closeLeave": "6e3e259bedf0a1ddecc6d6862914e5ce96fe19d94adf58dfb3b7644e16dfd3ed",
-        "coloredActive": "525ca283284de5376038e1ff9988acd7f4180a239e7b357a4a0f9a20b6a9eb37",
-        "coloredIdle": "daf9a50c43058364e30bfdc034acb55628f7ccde03d373fd2a9555bd3c819b2f",
-        "dropAbove": "c4789e04e594aa293e486186a93e423467317cfa89651ca4367f233731ea43a8",
-        "dropBelow": "7db4fbd94713442a2b70d1416da71e54ebe90c996b77ed25f90a7e7a0b94809d",
-        "editing": "48f3df5c3c5d46f2630abcd7fa48ef6b13a1445ca58d2dc8ec5191556fa87998",
-        "fileActive": "a49894fc0d03e8aebaebfec16ad2c5303041b243b6984b9292ae30156c547b79",
-        "fileIdle": "efe2f7fca7f46ce807c7e61dc33b185a7bf78d480d36e11bb728d995a8160b6e",
-        "idle": "81da77216ce7ac03e27a62d9ae5d72ca98e0c376f0f2c48bd09f604786999b89",
-        "idleHover": "3eb6797e36b878b5f41cbc88477b1df0cbeadeadada6bff67f83e8a0e91c955a",
-        "idleLeave": "b68cc73b1f2dbcd1e1c2ca1efe21ba158ba235ebe016c6ca52fbecd055a3687d",
-        "pinnedDirty": "4d6dbaf655b0142bfd7907c998dcc5a19abc57bfdc71f2c1fe08aac308cd8471",
+        "active": "994b184c8a2d2f888d556a0e0715d8da85a7d43164b131c19ec05dc50573ddcf",
+        "closeHover": "9267647ee4ae1a992cbca1763c482c597ac3e74f5c9aec89f46fe5639088c9d1",
+        "closeLeave": "a7afb9d6b3e0321d1f3fa4e0a17f08b8c73f20f721a304819db486f72532be98",
+        "coloredActive": "4ee7a2bb9497c20c623dded18497496b0dac60d9870b1dfb56949c054ac7d839",
+        "coloredIdle": "af21dba856fe10d56fc8d8ec68f524c84188953fe0aa4b02a5f0cfa88e7bff79",
+        "dropAbove": "0a86ea03c4819bc0f1701d6edadeca8b0a251f62cf163a0a73c453bbbb889f1f",
+        "dropBelow": "42dd398b567b0d9d89180027d812731b12115f6716f169b55750451038283289",
+        "editing": "284989b2b0b1cdac7a21d9a121dd394d1e492a75daf4e52410ba9289935cf92c",
+        "fileActive": "59cf8482c29ede0c5a4b4ec0c95058075c3ca2c9206ecd68403e621afa69e0bb",
+        "fileIdle": "c21ebdb0a1d8dd1f68110ca2cca9e3b20b6f6a0b0336edc9dcc9c9b07e47a5c3",
+        "idle": "ff0d449b0f4702a549612ee4110620b38c2dd9ad59341ecdb7de2680150f19b4",
+        "idleHover": "fd5dd3fa9b51d28c31bc64bfa3a636ee83b908429f7ff875932322de42b63b99",
+        "idleLeave": "e0f441fbb6cffd6bb025d62ef60debb76f585c4c324b5936d6efb7765647d772",
+        "pinnedDirty": "84fdb08afcd7e4224bc4d47c06ca901194545d1ce44fb59423758a3bc3a2599d",
       }
     `);
   });

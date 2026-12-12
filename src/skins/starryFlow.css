@@ -115,12 +115,8 @@
   --sf-glow-blue: rgb(107 191 255 / 0.6);
   --sf-glow-purple: rgb(167 139 250 / 0.55);
   --sf-glow-cyan: rgb(124 217 255 / 0.55);
-  --sf-selected-gradient: linear-gradient(
-    100deg,
-    rgb(107 170 255 / 0.24) 0%,
-    rgb(167 139 250 / 0.18) 55%,
-    rgb(124 217 255 / 0.08) 100%
-  );
+  /* 选中行：均匀冷蓝浅底（精修：去掉偏脏的紫灰渐变，色相干净） */
+  --sf-selected-bg: rgb(107 170 255 / 0.1);
   /* 统一暗化遮罩（2.0 核心改动）：所有面板共享同一张均匀的午夜蓝薄纱——
      编辑区 / 文件列表 / 工具栏 / 顶栏 / 状态栏用同一个值，整窗亮度一致，
      「左亮右暗」「两个世界」从此不存在。编辑区只允许极轻微的横向余量。 */
@@ -155,7 +151,8 @@ html.skin-starry-flow #root {
 /* 功能面板的统一覆盖层（2.0）：只负责「轻微压暗 + 文字可读」，不再制造另一套背景——
    文件列表用这一张，与编辑区的 --sf-veil 同源同值，左右亮度天然一致 */
 .skin-starry-flow .sf-panel {
-  background: var(--sf-veil);
+  /* 侧边栏：比编辑区（--sf-veil 0.52）再降一档明度，分区靠明度差而不是硬边界 */
+  background: rgb(9 18 42 / 0.58);
 }
 
 .skin-starry-flow .sf-text-shadow {
@@ -432,20 +429,15 @@ html.skin-starry-flow #root {
   background: rgb(255 255 255 / 0.06);
 }
 
-/* 选中：蓝紫渐变底 + 持续柔和的呼吸光 */
+/* 选中：均匀冷蓝底 + 持续柔和的呼吸光 */
 .skin-starry-flow .sf-selected {
-  background: var(--sf-selected-gradient);
+  background: var(--sf-selected-bg);
   color: var(--text-primary);
   animation: sf-glow-breathe var(--sf-breathe) ease-in-out infinite;
 }
 
 .skin-starry-flow .sf-selected:hover {
-  background: linear-gradient(
-    100deg,
-    rgb(124 156 255 / 0.32) 0%,
-    rgb(167 139 250 / 0.3) 55%,
-    rgb(103 232 249 / 0.14) 100%
-  );
+  background: rgb(107 170 255 / 0.15);
 }
 
 @keyframes sf-glow-breathe {
@@ -469,7 +461,7 @@ html.skin-starry-flow #root {
   left: 0;
   top: 0;
   bottom: 0;
-  width: 3px;
+  width: 2px; /* 左侧 2px 强调条（精修） */
   border-radius: 2px;
   background: linear-gradient(
     180deg,
