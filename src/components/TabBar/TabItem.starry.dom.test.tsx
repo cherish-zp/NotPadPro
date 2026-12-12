@@ -53,12 +53,12 @@ const ROW_LAYOUT = {
   display: "flex",
   "align-items": "center",
   gap: "0",
-  padding: "5px 6px 5px 0",
+  padding: "6px 6px 6px 0",
   cursor: "pointer",
   position: "relative",
   "min-height": "30px",
-  "margin-bottom": "2px", // 行间 2px 间距（精修）
-  "border-radius": "6px", // 圆角行（精修）
+  margin: "0 8px 2px", // Porcelain 卡片式：左右留白 + 行间呼吸感
+  "border-radius": "8px",
 };
 
 /** 星夜下允许与默认皮肤不同的行内联属性：底色 / 左边框颜色 / 过渡交给类，另加圆角与裁切 */
@@ -124,7 +124,7 @@ function mountRow(tab: Tab, { isActive = false, dropIndicator }: MountOptions = 
 }
 
 /** 状态圆点：名称区的第一个 span（文档顺序上先于文件名 / 路径） */
-const dotOf = (row: HTMLElement) => row.querySelector("span") as HTMLElement;
+const kindIconOf = (row: HTMLElement) => row.querySelector("[data-kind-icon]") as HTMLElement;
 const closeOf = (row: HTMLElement) => row.querySelector("button") as HTMLElement;
 const spanWithTitle = (row: HTMLElement, title: string) =>
   Array.from(row.querySelectorAll("span")).find((s) => s.getAttribute("title") === title) as HTMLElement;
@@ -173,7 +173,7 @@ describe("TabItem · 星夜流心", () => {
       expect(rawStyle(row)).toEqual({
         ...ROW_LAYOUT,
         "border-left": "2px solid transparent",
-        "border-radius": "6px",
+        "border-radius": "8px",
         overflow: "hidden",
       });
     }
@@ -191,27 +191,20 @@ describe("TabItem · 星夜流心", () => {
     expect(rawStyle(row)).toEqual(before);
   });
 
-  it("强调色圆点挂 sf-dot（当前行且无自定义色）；未选中行的灰点与自定义色圆点都不挂，圆点内联样式不变", () => {
+  it("第一行渲染文件类型小图标（低饱和识别色；替代彩色圆点与 sf-dot）", () => {
     setSkin("starryFlow");
 
     const active = mountRow(makeTab(), { isActive: true });
-    expect(dotOf(active).className).toBe("sf-dot");
-    expect(rawStyle(dotOf(active))).toEqual({
-      width: "8px",
-      height: "8px",
-      "border-radius": "50%",
-      background: "var(--accent)",
+    expect(kindIconOf(active).getAttribute("data-kind-icon")).toBe("text");
+    expect(rawStyle(kindIconOf(active))).toEqual({
+      display: "flex",
+      "align-items": "center",
+      "padding-left": "8px",
       "flex-shrink": "0",
-      opacity: "0.4",
     });
 
-    const idle = mountRow(makeTab());
-    expect(dotOf(idle).getAttribute("class")).toBeNull();
-    expect(rawStyle(dotOf(idle))).toMatchObject({ background: "var(--text-secondary)" });
-
-    const colored = mountRow(makeTab({ color: "#f38ba8" }), { isActive: true });
-    expect(dotOf(colored).getAttribute("class")).toBeNull();
-    expect(rawStyle(dotOf(colored))).toMatchObject({ background: "#f38ba8", opacity: "1" });
+    const httpTab = mountRow(makeTab({ name: "api.http" }), { isActive: true });
+    expect(kindIconOf(httpTab).getAttribute("data-kind-icon")).toBe("http");
   });
 
   it("关闭按钮：挂 sf-close、补 title / aria-label，不写内联 color / background，悬停脚本不生效", () => {
@@ -230,7 +223,8 @@ describe("TabItem · 星夜流心", () => {
       "border-radius": "4px",
       cursor: "pointer",
       "flex-shrink": "0",
-      opacity: "1",
+      opacity: "0.45",
+      transition: "opacity 150ms ease, background 150ms ease",
     });
     // 悬停 / 移出：类接管反馈，不再往内联样式里写 color / background
     enter(close);
@@ -246,9 +240,11 @@ describe("TabItem · 星夜流心", () => {
     const tab = makeTab({ filePath: "/Users/me/notes/需求梳理.md" });
     const row = mountRow(tab, { isActive: true });
     expect(rawStyle(spanWithTitle(row, tab.name))).toMatchObject({ color: "var(--text-primary)", "font-weight": "600" });
-    expect(rawStyle(spanWithTitle(row, tab.filePath!))).toMatchObject({ color: "var(--text-secondary)" });
+    expect(rawStyle(spanWithTitle(row, tab.filePath!))).toMatchObject({ color: "var(--text-muted, var(--text-tertiary))" });
 
-    const values = [row, ...row.querySelectorAll<HTMLElement>("*")].flatMap((el) => Object.values(rawStyle(el)));
+    const values = [row, ...row.querySelectorAll<HTMLElement>("*")]
+      .filter((el) => !el.closest("[data-kind-icon]")) // 类型图标的识别色（含 svg）是设计意图
+      .flatMap((el) => Object.values(rawStyle(el)));
     expect(values.filter((v) => /#[0-9a-f]{3,8}\b|rgba?\(/i.test(v))).toEqual([]);
   });
 
@@ -326,14 +322,11 @@ describe.each(["default", "pink"] as const)("TabItem · 非星夜皮肤（%s）�
     expect(rawStyle(row)).toMatchObject({ background: "transparent" });
   });
 
-  it("tab.color：左边框与圆点都用自定义色（选中才给左边框上色）", () => {
+  it("tab.color：选中左边框用自定义色（第一行已是类型图标，不再渲染彩色圆点）", () => {
     setSkin(skin);
     const active = mountRow(makeTab({ color: "#f38ba8" }), { isActive: true });
     expect(rawStyle(active)["border-left"]).toBe("2px solid #f38ba8");
-    expect(rawStyle(dotOf(active))).toMatchObject({ background: "#f38ba8" });
-    const idle = mountRow(makeTab({ color: "#f38ba8" }));
-    expect(rawStyle(idle)["border-left"]).toBe("2px solid transparent");
-    expect(rawStyle(dotOf(idle))).toMatchObject({ background: "#f38ba8" });
+    expect(kindIconOf(active).getAttribute("data-kind-icon")).toBe("text");
   });
 
   it("关闭按钮：无 sf-close，保留内联 color / transparent 底，悬停脚本改底色与文字色、移出还原", () => {
@@ -352,7 +345,8 @@ describe.each(["default", "pink"] as const)("TabItem · 非星夜皮肤（%s）�
       cursor: "pointer",
       "flex-shrink": "0",
       background: "transparent",
-      opacity: "1",
+      opacity: "0.45",
+      transition: "opacity 150ms ease, background 150ms ease",
     });
 
     enter(close);
@@ -382,7 +376,7 @@ describe("TabItem · 与样式表的契约", () => {
       }
     }
     expect([...emitted].sort()).toEqual(
-      expect.arrayContaining(["sf-item", "sf-selected", "sf-flow-line", "sf-flow-border", "sf-dot", "sf-close"])
+      expect.arrayContaining(["sf-item", "sf-selected", "sf-flow-line", "sf-flow-border", "sf-close"])
     );
     // happy-dom 环境下的全局 URL 不是 Node 的 URL，读文件要显式用 node:url 的
     const skinCss = readFileSync(new NodeURL("../../skins/starryFlow.css", import.meta.url), "utf8");
@@ -398,7 +392,7 @@ describe("TabItem · 换肤往返不留残留", () => {
     const row = mountRow(makeTab(), { isActive: true });
     const defaultRow = rawStyle(row);
     const defaultClose = rawStyle(closeOf(row));
-    const defaultDot = rawStyle(dotOf(row));
+    const defaultIcon = rawStyle(kindIconOf(row));
     expect(classesOf(row)).toEqual([]);
 
     setSkin("starryFlow");
@@ -409,7 +403,7 @@ describe("TabItem · 换肤往返不留残留", () => {
     expect(classesOf(row)).toEqual([]);
     expect(rawStyle(row)).toEqual(defaultRow);
     expect(rawStyle(closeOf(row))).toEqual(defaultClose);
-    expect(rawStyle(dotOf(row))).toEqual(defaultDot);
+    expect(rawStyle(kindIconOf(row))).toEqual(defaultIcon);
   });
 
   it("默认皮肤下悬停过（脚本已往 DOM 写入内联值）再切到星夜：行与关闭按钮上残留的内联底色 / 文字色被清掉", () => {
@@ -495,20 +489,20 @@ describe("TabItem · 非星夜金样（与改造前逐字节一致）", () => {
     expect(collectGolden()).toEqual(base);
     expect(base).toMatchInlineSnapshot(`
       {
-        "active": "994b184c8a2d2f888d556a0e0715d8da85a7d43164b131c19ec05dc50573ddcf",
-        "closeHover": "9267647ee4ae1a992cbca1763c482c597ac3e74f5c9aec89f46fe5639088c9d1",
-        "closeLeave": "a7afb9d6b3e0321d1f3fa4e0a17f08b8c73f20f721a304819db486f72532be98",
-        "coloredActive": "4ee7a2bb9497c20c623dded18497496b0dac60d9870b1dfb56949c054ac7d839",
-        "coloredIdle": "af21dba856fe10d56fc8d8ec68f524c84188953fe0aa4b02a5f0cfa88e7bff79",
-        "dropAbove": "0a86ea03c4819bc0f1701d6edadeca8b0a251f62cf163a0a73c453bbbb889f1f",
-        "dropBelow": "42dd398b567b0d9d89180027d812731b12115f6716f169b55750451038283289",
-        "editing": "284989b2b0b1cdac7a21d9a121dd394d1e492a75daf4e52410ba9289935cf92c",
-        "fileActive": "59cf8482c29ede0c5a4b4ec0c95058075c3ca2c9206ecd68403e621afa69e0bb",
-        "fileIdle": "c21ebdb0a1d8dd1f68110ca2cca9e3b20b6f6a0b0336edc9dcc9c9b07e47a5c3",
-        "idle": "ff0d449b0f4702a549612ee4110620b38c2dd9ad59341ecdb7de2680150f19b4",
-        "idleHover": "fd5dd3fa9b51d28c31bc64bfa3a636ee83b908429f7ff875932322de42b63b99",
-        "idleLeave": "e0f441fbb6cffd6bb025d62ef60debb76f585c4c324b5936d6efb7765647d772",
-        "pinnedDirty": "84fdb08afcd7e4224bc4d47c06ca901194545d1ce44fb59423758a3bc3a2599d",
+        "active": "1c913d7dad92a914013d618e8c13731adce8082c5de47e099c2f8d3da976a3b2",
+        "closeHover": "794585e982b7e26f457bc5cf8671965f0116691a68f667cd42bca17db19de1c4",
+        "closeLeave": "858ed72b67cc4c45c0a5c96b7263ca67130e840a7391ad11e90f50d667fee754",
+        "coloredActive": "f3ae6f53e5fae50f8476a0a64451b4a2423a5e2f23514927fb402cfe756fb4c7",
+        "coloredIdle": "b717095a3d64c596c647403692e408ba7fff4408d15c53678308daf9a30cbfbc",
+        "dropAbove": "8b0210db27b0b5590201deda44859ea1ba9220dd0952a6699408464fd82074d5",
+        "dropBelow": "120b2acad73f495d12464699df81d309f9097bb69055ca7842eaca952ce447f1",
+        "editing": "8cf9291bbe1e831c9f61c9098532213da679cc1e4f36e910f1e6e370dffb81a8",
+        "fileActive": "4cfb99d330ca09bcb3eca9352a1aaa25b739fc12033858da8c9eefad9e82cccb",
+        "fileIdle": "ff740ac4996e8ac25d5b6cd6402b213e8d2e51a09e1ebe661a9e2bff6a2bcb3f",
+        "idle": "b717095a3d64c596c647403692e408ba7fff4408d15c53678308daf9a30cbfbc",
+        "idleHover": "eb64e094d51835bd21957ec8acd1d36a748f17ac8e09375b9380a28ac2de1bed",
+        "idleLeave": "33f11fd3c74d2574daa9d2aefc26c93452d225854e1c7d935d3d7719fe33a170",
+        "pinnedDirty": "a290fc6f6a13d41c5088d6c5ece28386264ec8b0ba167b9291abdfaa9bc27f59",
       }
     `);
   });

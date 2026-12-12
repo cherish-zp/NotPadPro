@@ -42,6 +42,8 @@ import {
   themeExtension,
   useEffectiveDark,
 } from "./editorTheme";
+import { porcelainEditorTheme } from "@/editor/porcelainTheme";
+import { useSettingsStore as useSettingsStoreRaw } from "@/store/settingsStore";
 
 interface CodeEditorProps {
   tabId: string;
@@ -403,18 +405,22 @@ export default function CodeEditor({ tabId }: CodeEditorProps) {
     });
   }, [showLineEndings]);
 
-  // 皮肤 / 有效深色变化：只换「选区绘制的闪烁率」与「CodeMirror 基础主题的明暗分支」，
+  // 皮肤 / 有效深色变化：只换「选区绘制的闪烁率」与「CodeMirror 基础主题（含 Porcelain 面层）」，
   // 文档、选区、其它扩展一概不碰（selectionDrawExtension 的测试锁定了这一契约）
+  const skin = useSettingsStoreRaw((st) => st.skin);
+  const porcelainOn = !effectiveDark && !starry && skin !== "pink";
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
     view.dispatch({
       effects: [
         drawSelectionCompartment.reconfigure(selectionDrawExtension(starry)),
-        themeCompartment.reconfigure(themeExtension(makeTheme(), effectiveDark)),
+        themeCompartment.reconfigure(
+          themeExtension(porcelainOn ? [makeTheme(), porcelainEditorTheme] : makeTheme(), effectiveDark)
+        ),
       ],
     });
-  }, [starry, effectiveDark]);
+  }, [starry, effectiveDark, porcelainOn]);
 
   // 切换标签时更新内容；store.content 的外部变更（大文件启动回读、编码切换重读）
   // 也要写进文档，否则恢复的 tab 编辑器永远空白。用引用比较区分「自己防抖回写」

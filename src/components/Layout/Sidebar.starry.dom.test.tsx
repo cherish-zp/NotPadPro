@@ -66,7 +66,7 @@ function rawStyle(el: HTMLElement): Record<string, string> {
 type Skin = "starryFlow" | "default" | "pink";
 
 /** 图标栏自上而下的 6 个视图 + 底部设置 */
-const RAIL_LABELS = ["便签", "文件", "搜索", "工具", "插件", "HTTP", "设置"] as const;
+const RAIL_LABELS = ["便签", "文件", "搜索", "HTTP", "工具", "插件", "设置"] as const;
 
 /** 改造前图标按钮共有的内联样式（布局部分，两种皮肤下都不变） */
 const BUTTON_LAYOUT = {
@@ -615,7 +615,7 @@ describe("Sidebar · 非星夜金样（与改造前逐字节一致）", () => {
     return out;
   }
 
-  it("默认 / 少女粉下各状态的 DOM 与内联样式逻辑值，与改造前基线一致，且两套皮肤完全相同", () => {
+  it("默认 / 少女粉下各状态的 DOM 与内联样式逻辑值，与精修后基线一致（rail 48px / 1.5 描边 / 图标顺序），且两套皮肤完全相同", () => {
     setSkin("default");
     const base = collectGolden();
     setSkin("pink");
@@ -624,17 +624,17 @@ describe("Sidebar · 非星夜金样（与改造前逐字节一致）", () => {
       {
         "contentImage": "1dbf64cc72d377909dbc8a60261863bea2719272e9dbcd787c277e147b80c5a5",
         "contentNoImage": "70c43ca57e4488a5f41998ca191533a7dbf3beac4e8cab7a714700a2c7180875",
-        "railActiveHover": "ce0b7a12ca710b86ee65b247380da6f345e05e039783da543263b6b670663895",
-        "railHover": "9976c1931bc98c67fa065147cee7b6f5bfd898e1fce95f8fab9b7486ca4184ab",
-        "railLeave": "ce0b7a12ca710b86ee65b247380da6f345e05e039783da543263b6b670663895",
-        "railSettingsHover": "e5673de27a9c7b93b81313793c94155ff751aae081871559035c22500abacba1",
-        "railSettingsLeave": "bc3961ebac2b75a2f0988074a5ac82f8879219268af9a6874e46a05e97901cda",
-        "railTabs": "e8ad5fc557f6b45653e80912591d299349414b8a3b1e895514918712288ec9e7",
-        "railView_files": "670bc7792ce449350168794ee86ef59654a1aef5c074dea2ffe65ec8b8ac30dd",
-        "railView_http": "7e78af566eadd2680dd430117ee4e9beeb5da61c0aada45ed2452f84259c0815",
-        "railView_plugins": "cec976fe236767802924acba6162031cf265a8a23119b467edbef380224c2182",
-        "railView_search": "329092abf3bc0e11a9f52e68ea63c45b6a900f11d0ee2749a3905c79150bbfe0",
-        "railView_tools": "7acc243585038133b2b229c440538947199a20b05fba79cdd9344cb537eb47dd",
+        "railActiveHover": "2a9dd68af109cc57bd58dc25928e65537090fc14311de03f3e7dc07473c47e88",
+        "railHover": "dababc0787c8aa4493125d3e03588e5ea560422af568e64c16a5d3f8fcf3c71b",
+        "railLeave": "2a9dd68af109cc57bd58dc25928e65537090fc14311de03f3e7dc07473c47e88",
+        "railSettingsHover": "ea80d0618523d6141a9c8098a6791844f1d0a3d33fa65125167d8e75a118d1bc",
+        "railSettingsLeave": "efc774fee2e821acd37209e5f4f365107c47fa1639e30993f8cfb87a964d3f9b",
+        "railTabs": "95ff56d67f0893e75f761bb3198cd2b7f8139fe89f87d083a8c3887a8c5d1b7c",
+        "railView_files": "7d610230f1e1b39a8d423543e009437db22431c486381fcf74f95eab3dfb361d",
+        "railView_http": "5dd8dbc3363b354efb39d545cc7eafc6b2231710664703b0d84bb7803c8aa3b1",
+        "railView_plugins": "bbd2aefc31c53799f13e8943f43a06e40798db4039b4a6237ce46b39cd1992b3",
+        "railView_search": "e38c76766193e8089c9edf802ea5776816d82d736e76d852225d9dddd539c554",
+        "railView_tools": "03b30786120a82b82b17bbc8fb71fe88f88e17f5699716da0b87f6189be7f006",
       }
     `);
   });

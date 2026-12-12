@@ -23,7 +23,9 @@ export default function SettingsPanel() {
   const isOpen = useEditorStore((s) => s.settingsOpen);
   const setOpen = useEditorStore((s) => s.setSettingsOpen);
   const settings = useSettingsStore();
-  const [activeTab, setActiveTab] = useState<SettingsTab>("general");
+  // 初始分区由打开入口决定（导航栏「外观」直达 theme，齿轮走 general）
+  const initialSection = useEditorStore((s) => s.settingsSection);
+  const [activeTab, setActiveTab] = useState<SettingsTab>(initialSection as SettingsTab);
 
   // 外观 tab 内的小按钮（选择图片 / 清除），风格与「检查更新」等按钮一致
   const rowBtn: React.CSSProperties = {

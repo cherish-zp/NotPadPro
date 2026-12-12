@@ -46,7 +46,12 @@ export default function HttpResultPanel() {
   const response = useHttpStore((s) => s.lastResponse);
   const blockName = useHttpStore((s) => s.lastResponseBlockName);
   const clearResponse = useHttpStore((s) => s.clearResponse);
-  const [tab, setTab] = useState<"pretty" | "raw" | "headers">("pretty");
+  const [tab, setTab] = useState<"pretty" | "raw" | "headers" | "cookies">("pretty");
+  // Cookies：从响应头聚合 Set-Cookie（多值合并；无则空态）
+  const cookies = useMemo(
+    () => (response ? response.headers.filter(([k]) => k.toLowerCase() === "set-cookie").map(([, v]) => v) : []),
+    [response]
+  );
   const [copied, setCopied] = useState(false);
 
   const pretty = useMemo(() => (response ? prettyBody(response.body) : ""), [response]);
@@ -66,10 +71,11 @@ export default function HttpResultPanel() {
         maxHeight: "42%",
         display: "flex",
         flexDirection: "column",
-        borderTop: "1px solid var(--border)",
-        background: "var(--bg-secondary)",
+        borderTop: "1px solid var(--border-subtle, var(--border))",
+        background: "var(--bg-canvas, var(--bg-secondary))",
         minHeight: 120,
       }}
+      className="porcelain-slide-up"
     >
       {/* 头部：标题 + 元信息 + tabs */}
       <div
@@ -98,7 +104,15 @@ export default function HttpResultPanel() {
                 {blockName}
               </span>
             )}
-            <span style={{ fontSize: 12, fontWeight: 700, color: statusColor(response.status) }}>
+            <span
+              style={{
+                display: "inline-flex", alignItems: "center",
+                padding: "2px 10px", borderRadius: 999,
+                fontSize: 12, fontWeight: 700,
+                color: statusColor(response.status),
+                background: `color-mix(in srgb, ${statusColor(response.status)} 12%, transparent)`,
+              }}
+            >
               {response.status} {response.statusText}
             </span>
             <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>{response.elapsedMs} ms</span>
@@ -109,6 +123,9 @@ export default function HttpResultPanel() {
               <button onClick={() => setTab("raw")} style={tabBtn(tab === "raw")}>Raw</button>
               <button onClick={() => setTab("headers")} style={tabBtn(tab === "headers")}>
                 Headers ({response.headers.length})
+              </button>
+              <button onClick={() => setTab("cookies")} style={tabBtn(tab === "cookies")}>
+                Cookies ({cookies.length})
               </button>
               <button onClick={copyBody} style={tabBtn(false)}>{copied ? "已复制" : "复制"}</button>
               <button onClick={clearResponse} title="清除响应" style={tabBtn(false)}>×</button>
@@ -145,7 +162,7 @@ export default function HttpResultPanel() {
         {!sending && lastError && (
           <div style={{ fontSize: 12, color: "var(--error)", whiteSpace: "pre-wrap" }}>{lastError}</div>
         )}
-        {!sending && response && tab !== "headers" && (
+        {!sending && response && (tab === "pretty" || tab === "raw") && (
           <pre
             style={{
               margin: 0,
@@ -159,6 +176,30 @@ export default function HttpResultPanel() {
           >
             {tab === "pretty" ? pretty : response.body}
           </pre>
+        )}
+        {!sending && response && tab === "cookies" && (
+          cookies.length === 0 ? (
+            <div style={{ fontSize: 12, color: "var(--text-tertiary)" }}>本次响应没有 Set-Cookie</div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {cookies.map((c, i) => (
+                <div
+                  key={i}
+                  style={{
+                    fontSize: 12,
+                    padding: "6px 10px",
+                    borderRadius: 8,
+                    background: "var(--bg-secondary)",
+                    fontFamily: "var(--font-mono, Menlo, monospace)",
+                    color: "var(--text-primary)",
+                    wordBreak: "break-all",
+                  }}
+                >
+                  {c}
+                </div>
+              ))}
+            </div>
+          )
         )}
         {!sending && response && tab === "headers" && (
           <table style={{ fontSize: 12, borderCollapse: "collapse", width: "100%" }}>

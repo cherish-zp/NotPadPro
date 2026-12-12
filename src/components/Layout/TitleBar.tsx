@@ -1,16 +1,18 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Plus, Eye, EyeOff, Save, Settings2, WrapText, Pilcrow, Minus, Square, X } from "lucide-react";
+import { Plus, Eye, EyeOff, Save, Settings2, WrapText, Pilcrow, Minus, Square, X, Play, FileText, Columns2 } from "lucide-react";
 import Dropdown from "@/components/Common/Dropdown";
 import UpdateButton from "@/components/Update/UpdateButton";
 import { useTabStore } from "@/store/tabStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useEditorStore } from "@/store/editorStore";
+import { useHttpStore } from "@/store/httpStore";
 import { useStarrySkin } from "@/hooks/useStarrySkin";
 import { useRipple } from "@/components/Common/Ripple";
 import { ENCODING_LIST, LANGUAGE_LIST } from "@/utils/encoding";
 import { MIN_FONT_SIZE, MAX_FONT_SIZE } from "@/hooks/useKeyboard";
 import { useTauri } from "@/hooks/useTauri";
 import { resolveTitleText } from "@/utils/titleText";
+import { fileTypeMeta } from "@/utils/fileMeta";
 
 // 自绘顶栏（v0.2.2 后：原生标题栏与工具栏合并为一行，编辑区净增一整行高度）：
 // macOS 用 Overlay 标题栏（系统红绿灯浮在顶栏左上，预留 78px 不可点区），
@@ -242,12 +244,20 @@ function TabSettingsSection() {
 
 export default function TitleBar() {
   // 标量 selector：击键（content 更新）不会触发顶栏重渲染
+  const activeTab = useTabStore((s) => s.tabs.find((t) => t.id === s.activeTabId));
   const title = useTabStore((s) => resolveTitleText(s.tabs, s.activeTabId));
-  const dirty = useTabStore((s) => s.tabs.find((t) => t.id === s.activeTabId)?.dirty ?? false);
-  const isMarkdown = useTabStore((s) => s.tabs.find((t) => t.id === s.activeTabId)?.language === "markdown");
+  const dirty = activeTab?.dirty ?? false;
+  const isMarkdown = activeTab?.language === "markdown";
+  const isHttp = activeTab?.language === "http";
+  const filePath = activeTab?.filePath ?? "";
+  // 面包屑：简短父目录（低对比小字，点击复制完整路径）
+  const parentDir = filePath ? (filePath.split(/[\\/]/).slice(0, -1).pop() ?? "") : "";
   const addTab = useTabStore((s) => s.addTab);
-  const markdownPreviewVisible = useEditorStore((s) => s.markdownPreviewVisible);
-  const toggleMarkdownPreview = useEditorStore((s) => s.toggleMarkdownPreview);
+  const mdViewMode = useEditorStore((s) => s.mdViewMode);
+  const setMdViewMode = useEditorStore((s) => s.setMdViewMode);
+  const httpSending = useHttpStore((s) => s.sending);
+  const runAllBlocks = useHttpStore((s) => s.runAllBlocks);
+  const httpRootDir = useSettingsStore((s) => s.httpRootDir);
   const fontSize = useSettingsStore((s) => s.fontSize);
   const wordWrap = useSettingsStore((s) => s.wordWrap);
   const showLineEndings = useSettingsStore((s) => s.showLineEndings);
@@ -270,6 +280,30 @@ export default function TitleBar() {
 
   const handleSave = () => {
     window.dispatchEvent(new CustomEvent("novaedit:save"));
+  };
+
+  // .http 文件：按当前内容解析全部请求块，顺序执行（JetBrains HTTP Client 风格「运行全部」）
+  const handleRunAll = () => {
+    if (!activeTab || httpSending) return;
+    void (async () => {
+      const { parseHttpFile } = await import("@/utils/http/parser");
+      const { getActiveVars } = useHttpStore.getState();
+      const applyVars = (text: string) => {
+        const vars = getActiveVars();
+        // ${name} 变量替换（无环境时原样返回）
+        return text.replace(/\$\{([\w.-]+)\}/g, (raw, key: string) => vars?.[key] ?? raw);
+      };
+      const blocks = parseHttpFile(activeTab.content)
+        .map((b) => ({
+          name: b.name,
+          method: b.method,
+          url: b.url,
+          headers: b.headers,
+          body: b.body ?? null,
+        }));
+      if (blocks.length === 0) return;
+      await runAllBlocks(blocks, applyVars);
+    })();
   };
 
   const fontSizeOptions = [];
@@ -295,19 +329,49 @@ export default function TitleBar() {
       {/* macOS 红绿灯保留区（不可放可点元素） */}
       {IS_MAC && <div data-tauri-drag-region="" style={{ width: 78, flexShrink: 0 }} />}
 
+      {/* 文件类型微图标（低饱和识别色） */}
+      {activeTab && (
+        <span
+          aria-hidden
+          style={{ display: "flex", alignItems: "center", marginRight: 6, flexShrink: 0 }}
+        >
+          <FileText
+            size={13}
+            style={{ color: fileTypeMeta(activeTab.name).color, flexShrink: 0 }}
+          />
+        </span>
+      )}
+
       {/* 标题：当前标签名 / 应用名（星夜流心下文字带投影，在流动星云上保持清晰） */}
       <span
         data-tauri-drag-region=""
         title={title}
         className={starry ? "sf-text-shadow" : undefined}
         style={{
-          maxWidth: "40%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+          maxWidth: "34%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           fontSize: 12.5, fontWeight: 600, letterSpacing: "-0.01em",
-          color: "var(--text-primary)", flexShrink: 1,
+          color: "var(--text-primary)", flexShrink: 0,
         }}
       >
         {title}
       </span>
+
+      {/* 面包屑：简短父目录（低对比小字；点击复制完整路径） */}
+      {parentDir && (
+        <span
+          title={`点击复制完整路径\n${filePath}`}
+          onClick={() => {
+            void navigator.clipboard.writeText(filePath);
+            import("@/utils/toast").then(({ toast }) => toast("已复制完整路径"));
+          }}
+          style={{
+            maxWidth: "18%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+            fontSize: 11, color: "var(--text-tertiary)", cursor: "pointer", flexShrink: 1,
+          }}
+        >
+          {parentDir}
+        </span>
+      )}
 
       {/* 中间纯拖拽区 */}
       <div data-tauri-drag-region="" style={{ flex: 1 }} />
@@ -319,21 +383,61 @@ export default function TitleBar() {
         </BarButton>
 
         {isMarkdown && (
+          // 三段式胶囊切换器（源码 / 分屏 / 预览）——Segmented Control
+          <div
+            role="tablist"
+            aria-label="Markdown 视图模式"
+            style={{
+              display: "flex", alignItems: "center", gap: 2, padding: 2,
+              background: "var(--bg-hover)", borderRadius: 7, flexShrink: 0,
+            }}
+          >
+            {([["source", "源码"], ["split", "分屏"], ["preview", "预览"]] as const).map(([mode, label]) => {
+              const on = mdViewMode === mode;
+              return (
+                <button
+                  key={mode}
+                  role="tab"
+                  aria-selected={on}
+                  title={`${label}模式`}
+                  onClick={() => setMdViewMode(mode)}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 4, padding: "3px 9px",
+                    borderRadius: 5, fontSize: 11.5, border: "none", cursor: "pointer",
+                    background: on ? "var(--bg-elevated)" : "transparent",
+                    color: on ? "var(--accent)" : "var(--text-secondary)",
+                    boxShadow: on ? "0 1px 2px rgba(15, 23, 42, 0.08)" : "none",
+                    fontWeight: on ? 600 : 400,
+                    transition: "all 150ms ease",
+                  }}
+                >
+                  {mode === "preview" ? <Eye size={12} /> : mode === "split" ? <Columns2 size={12} /> : <FileText size={12} />}
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {isHttp && (
           <BarButton
             shape="pill"
-            tone="purple"
-            title={markdownPreviewVisible ? "返回编辑模式" : "切换到预览模式"}
-            onClick={toggleMarkdownPreview}
-            active={markdownPreviewVisible}
+            title={httpSending ? "请求执行中…" : "运行全部请求（按当前文件顺序执行）"}
+            onClick={handleRunAll}
+            active={!httpSending}
           >
-            {markdownPreviewVisible ? <EyeOff size={14} /> : <Eye size={14} />}
-            <span style={{ fontSize: 11 }}>{markdownPreviewVisible ? "编辑" : "预览"}</span>
+            <Play size={13} />
+            <span style={{ fontSize: 11 }}>{httpSending ? "执行中" : "运行全部"}</span>
           </BarButton>
         )}
 
         <div style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
           {dirty && (
-            <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--warning)", flexShrink: 0 }} title="未保存" />
+            <span
+              className="porcelain-dot-breathe"
+              style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--warning)", flexShrink: 0 }}
+              title="未保存"
+            />
           )}
           <BarButton shape="icon" tone="purple" title="保存 (⌘S)" onClick={handleSave}>
             <Save size={15} />

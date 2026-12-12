@@ -7,7 +7,9 @@ const PERSIST_KEY = "novaedit-editor-ui";
 
 interface PersistedUI {
   sidebarVisible?: boolean;
+  /** @deprecated 旧版布尔预览开关，启动时迁移到 mdViewMode */
   markdownPreviewVisible?: boolean;
+  mdViewMode?: MdViewMode;
   activeSidebarView?: EditorStore["activeSidebarView"];
   /** @deprecated 旧版单目录字段，启动时迁移到 openFolders */
   openFolder?: string | null;
@@ -68,9 +70,16 @@ interface EditorStore {
   openFolders: string[];
   addOpenFolder: (path: string) => void;
   removeOpenFolder: (path: string) => void;
-  markdownPreviewVisible: boolean;
-  toggleMarkdownPreview: () => void;
+  /** Markdown 视图模式：源码 / 分屏 / 预览（Porcelain 三段胶囊切换器） */
+  mdViewMode: MdViewMode;
+  setMdViewMode: (mode: MdViewMode) => void;
+  /** 设置面板初始定位的分区（外观入口从导航栏直达） */
+  settingsSection: SettingsSection;
+  openSettings: (section?: SettingsSection) => void;
 }
+
+export type MdViewMode = "source" | "split" | "preview";
+export type SettingsSection = "general" | "editor" | "theme" | "keybindings" | "about";
 
 export const useEditorStore = create<EditorStore>((set, get) => ({
   cursorPositions: {},
@@ -85,13 +94,12 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
   activeSidebarView: persisted.activeSidebarView ?? "tabs",
   openFolders: migrateOpenFolders(persisted),
   editorView: null,
-  markdownPreviewVisible: persisted.markdownPreviewVisible ?? false,
+  mdViewMode: persisted.mdViewMode ?? (persisted.markdownPreviewVisible ? "preview" : "source"),
 
-  toggleMarkdownPreview: () =>
-    set((s) => {
-      const next = !s.markdownPreviewVisible;
-      persist({ markdownPreviewVisible: next });
-      return { markdownPreviewVisible: next };
+  setMdViewMode: (mode) =>
+    set(() => {
+      persist({ mdViewMode: mode, markdownPreviewVisible: mode === "preview" });
+      return { mdViewMode: mode };
     }),
 
   setEditorView: (view) => set({ editorView: view }),
@@ -127,6 +135,9 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       return { sidebarVisible: next };
     }),
   setSettingsOpen: (open) => set({ settingsOpen: open }),
+  settingsSection: "general",
+  openSettings: (section) =>
+    set((s) => ({ settingsOpen: true, settingsSection: section ?? s.settingsSection })),
   setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
   setQuickOpenOpen: (open) => set({ quickOpenOpen: open }),
   setGoToLineOpen: (open) => set({ goToLineOpen: open }),

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { FileText, Plus, Upload } from "lucide-react";
 import { useTabStore } from "@/store/tabStore";
 import { useEditorStore } from "@/store/editorStore";
@@ -15,13 +15,13 @@ export default function EditorContainer() {
   const tabs = useTabStore((s) => s.tabs);
   const activeTab = useTabStore((s) => s.tabs.find((t) => t.id === s.activeTabId));
   const addTab = useTabStore((s) => s.addTab);
-  const markdownPreviewVisible = useEditorStore((s) => s.markdownPreviewVisible);
+  const mdViewMode = useEditorStore((s) => s.mdViewMode);
   const hasImage = !!useSettingsStore((s) => s.backgroundImage);
   const starry = useStarrySkin();
   const { isDragging } = useFileDrop();
 
   const isMarkdown = activeTab?.language === "markdown";
-  const showPreview = isMarkdown && markdownPreviewVisible;
+  const showPreview = isMarkdown && mdViewMode !== "source";
   const isHttp = activeTab?.language === "http";
 
   const dropOverlay = isDragging ? (
@@ -103,10 +103,62 @@ export default function EditorContainer() {
     );
   }
 
+  // 分屏模式的滚动同步：编辑器滚动 → 预览按比例跟随（防回环用 ref 标记）
+  const previewRef = useRef<HTMLDivElement>(null);
+  const syncingRef = useRef(false);
+  const handleEditorScroll = useCallback(() => {
+    if (mdViewMode !== "split" || syncingRef.current) return;
+    const view = useEditorStore.getState().editorView;
+    const preview = previewRef.current;
+    if (!view || !preview) return;
+    const scrollDom = view.scrollDOM;
+    const max = scrollDom.scrollHeight - scrollDom.clientHeight;
+    if (max <= 0) return;
+    const ratio = scrollDom.scrollTop / max;
+    syncingRef.current = true;
+    preview.scrollTop = ratio * (preview.scrollHeight - preview.clientHeight);
+    requestAnimationFrame(() => {
+      syncingRef.current = false;
+    });
+  }, [mdViewMode]);
+
+  useEffect(() => {
+    if (mdViewMode !== "split") return;
+    const view = useEditorStore.getState().editorView;
+    if (!view) return;
+    const dom = view.scrollDOM;
+    dom.addEventListener("scroll", handleEditorScroll);
+    return () => dom.removeEventListener("scroll", handleEditorScroll);
+  }, [mdViewMode, handleEditorScroll, activeTabId, showPreview]);
+
   return (
     <div style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      {/* 三段视图模式：preview = 整页预览；split = 编辑器 + 预览并排（滚动同步）；source = 纯编辑器 */}
       {showPreview && activeTab ? (
-        <MarkdownPreview content={activeTab.content} filePath={activeTab.filePath} />
+        mdViewMode === "split" ? (
+          <div style={{ flex: 1, display: "flex", overflow: "hidden" }}>
+            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+              {isHttp && <HttpBlockBar content={activeTab.content} />}
+              <CodeEditor tabId={activeTabId} />
+              {isHttp && <HttpResultPanel />}
+            </div>
+            <div
+              ref={previewRef}
+              className="porcelain-slide-up"
+              style={{
+                flex: 1, minWidth: 0, overflow: "auto",
+                borderLeft: "1px solid var(--border-subtle)",
+                background: "var(--bg-canvas)",
+              }}
+            >
+              <MarkdownPreview content={activeTab.content} filePath={activeTab.filePath} scrollSyncDisabled />
+            </div>
+          </div>
+        ) : (
+          <div className="porcelain-slide-up" style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+            <MarkdownPreview content={activeTab.content} filePath={activeTab.filePath} />
+          </div>
+        )
       ) : (
         <>
           {isHttp && activeTab && <HttpBlockBar content={activeTab.content} />}

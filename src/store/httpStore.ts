@@ -147,6 +147,8 @@ interface HttpStore {
   ) => Promise<Record<string, string>>;
   /** 变量替换后经 Rust http_request 发送；结果/错误写入 lastResponse/lastError */
   send: (block: HttpSendBlock, applyVars: (text: string) => string) => Promise<void>;
+  /** 运行全部：按给定顺序逐块发送（顶栏「▶ 运行全部」按钮，.http 文件专用） */
+  runAllBlocks: (blocks: HttpSendBlock[], applyVars: (text: string) => string) => Promise<void>;
   /** ... HttpSendBlock.verifySsl=false 时 Rust 侧不校验证书 */
   clearResponse: () => void;
 }
@@ -243,6 +245,15 @@ export const useHttpStore = create<HttpStore>((set, get) => ({
       }
     }
     return {};
+  },
+
+  runAllBlocks: async (blocks, applyVars) => {
+    // 顺序执行：与 JetBrains HTTP Client 一致；每块结果经 send 写入 last* 状态，
+    // 面板最终展示最后一块（过程中 sending 一直为 true）
+    const { send } = get();
+    for (const block of blocks) {
+      await send(block, applyVars);
+    }
   },
 
   send: async (block, applyVars) => {

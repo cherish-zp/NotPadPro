@@ -3,22 +3,37 @@
    ═══════════════════════════════════════════ */
 
 :root {
+  /* ═══ 高级白 Porcelain：Surface 明度阶梯（由外到内） ═══ */
+  --bg-rail: #F2F4F7; /* 霜雾银白：功能导航栏 / 窗口顶底边缘 */
+  --bg-sidebar: #F7F8FA; /* 云絮浅白：第二列列表栏 */
+  --bg-canvas: #FCFDFD; /* 温润瓷白：主编辑区 / 预览 / 响应面板 */
+  --bg-elevated: #FFFFFF; /* 纯白浮层 + 极轻弥散阴影 */
+  --bg-selected-card: #EEF4FF; /* 选中文件卡片：极柔和冰蓝底 */
+  --border-subtle: #E6E9EF; /* 1px 极细面板分割线 */
+
   /* ── 基础色 ── */
   --bg-primary: #F5F5F7;
   --bg-secondary: rgba(255, 255, 255, 0.7);
   --bg-tertiary: rgba(255, 255, 255, 0.5);
-  --bg-surface: rgba(245, 245, 247, 0.72);
-  --bg-hover: rgba(0, 0, 0, 0.05);
-  --bg-active: rgba(0, 0, 0, 0.08);
+  --bg-surface: #FFFFFF;
+  --bg-hover: rgba(15, 23, 42, 0.04);
+  --bg-active: rgba(15, 23, 42, 0.07);
 
-  --text-primary: rgba(0, 0, 0, 0.85);
-  --text-secondary: rgba(0, 0, 0, 0.5);
-  --text-tertiary: rgba(0, 0, 0, 0.3);
+  --text-primary: #181C25; /* 深墨炭黑 */
+  --text-secondary: #475467;
+  --text-tertiary: #98A2B3; /* 路径 / 行号 / 辅助信息 */
+  --text-muted: #98A2B3;
 
-  --accent: #007AFF;
-  --accent-hover: #0066D6;
-  --accent-soft: rgba(0, 122, 255, 0.12);
-  --accent-glow: 0 0 20px rgba(0, 122, 255, 0.25);
+  --accent: #2563EB; /* 清透钴蓝 */
+  --accent-hover: #1D4ED8;
+  --accent-soft: #EBF2FE; /* 激活态浅蓝底块 */
+  --accent-glow: 0 0 20px rgba(37, 99, 235, 0.22);
+
+  /* HTTP Method 语义徽章色（低饱和高级感） */
+  --http-get: #059669;
+  --http-post: #D97706;
+  --http-put: #2563EB;
+  --http-delete: #E11D48;
 
   --success: #32D74B;
   --error: #FF3B30;
@@ -27,16 +42,16 @@
   --pink: #FF375F;
   --teal: #64D2FF;
 
-  --selection: rgba(0, 122, 255, 0.18);
+  --selection: rgba(37, 99, 235, 0.14);
 
   /* ── 边框 & 分隔 ── */
-  --border: rgba(0, 0, 0, 0.08);
-  --border-strong: rgba(0, 0, 0, 0.12);
-  --divider: rgba(0, 0, 0, 0.06);
+  --border: #E6E9EF;
+  --border-strong: #D5DAE3;
+  --divider: #EEF0F4;
 
   /* ── 毛玻璃 ── */
-  --glass-bg: rgba(255, 255, 255, 0.65);
-  --glass-bg-strong: rgba(255, 255, 255, 0.82);
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: #FFFFFF;
   --glass-bg-subtle: rgba(255, 255, 255, 0.4);
   --glass-blur: blur(24px) saturate(1.8);
   --glass-border: 0.5px solid rgba(255, 255, 255, 0.8);
@@ -70,13 +85,14 @@
   --space-8: 32px;
 
   /* ── 滚动条 ── */
-  --scrollbar-thumb: rgba(0, 0, 0, 0.15);
-  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.25);
+  --scrollbar-thumb: rgba(15, 23, 42, 0.18);
+  --scrollbar-thumb-hover: rgba(15, 23, 42, 0.3);
 
-  /* ── 编辑区 ── */
-  --gutter-bg: rgba(245, 245, 247, 0.6);
-  --gutter-text: #C4C7CC; /* 行号：中性灰，阅读锚点（精修 6 项） */
-  --active-line: #F5F6F8; /* 当前行：近白冷灰底 + 左侧强调竖条（见 .cm-activeLine） */
+  /* ── 编辑区（Porcelain） ── */
+  --gutter-bg: transparent; /* 行号槽与编辑区同色，去生硬竖线分区 */
+  --gutter-text: #B8C0CC; /* 行号极淡灰 */
+  --gutter-text-active: #344054; /* 当前行行号高亮 */
+  --active-line: #F4F7FB; /* 极微弱高亮带 */
   --panel-edge: #EDEEF0; /* 左右分栏 1px 边界（不加阴影） */
   --sidebar-bg: #F0F1F4; /* 侧边栏：比主背景降一档明度 */
   --row-selected: rgba(59, 107, 245, 0.08); /* 侧栏选中行：冷蓝浅底（替代发灰的旧底色） */
@@ -140,9 +156,14 @@
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.35);
 
   /* ── 编辑区 ── */
-  --gutter-bg: rgba(28, 28, 28, 0.6);
+  --gutter-bg: transparent;
   --gutter-text: #8892ad;
+  --gutter-text-active: #d0d6e0;
   --active-line: rgba(255, 255, 255, 0.03);
+  --http-get: #34d399;
+  --http-post: #fbbf24;
+  --http-put: #60a5fa;
+  --http-delete: #f87171;
   --panel-edge: rgba(255, 255, 255, 0.08);
   --sidebar-bg: #191919;
   --row-selected: rgba(107, 170, 255, 0.1);
@@ -723,27 +744,27 @@ html.has-bg-image #root {
 
 :root {
   /* ── 语法高亮（浅色） ── */
-  /* 语法高亮（莫兰迪降饱和：红绿蓝混杂 → 灰调多彩，注释灰斜体） */
-  --hl-keyword: #8b7ec8; /* 关键字：灰紫 */
-  --hl-operator: #6b8cae; /* 运算符 / 函数名：灰蓝 */
-  --hl-special: #b07878; /* special(variableName)：陶红 */
-  --hl-type: #a3946a; /* 类型名 / className / meta：苔金 */
-  --hl-atom: #b08d66; /* 原子字面量（null/undefined 等）：暖驼 */
-  --hl-number: #b08d66; /* 数字字面量 */
-  --hl-bool: #b08d66; /* 布尔字面量 */
-  --hl-definition: #6f8fb5; /* 定义处变量名 / 属性名 / 链接：雾蓝 */
-  --hl-string: #7fa38a; /* 字符串：灰绿 */
-  --hl-comment: #9aa2ad; /* 注释（斜体）：中性灰 */
-  --hl-variable: #4a5568; /* 普通变量名 */
-  --hl-tag: #b07878; /* 标签名 / 正则 */
-  --hl-bracket: #8a94a3; /* 括号 */
-  --hl-link: #6f8fb5; /* 链接（下划线） */
-  --hl-heading: #b07878; /* Markdown 标题（加粗） */
-  --hl-meta: #a3946a; /* 文档元信息 / 注解 */
-  --hl-class: #a3946a; /* 类名 */
-  --hl-property: #6f8fb5; /* 属性名 */
-  --hl-function: #6b8cae; /* 函数名 */
-  --hl-regexp: #b07878; /* 正则 */
+  /* 语法高亮（Porcelain 专业低饱和：Key 深蓝 / Value 森绿 / Keyword 优雅紫 / 注释灰蓝） */
+  --hl-keyword: #6D28D9; /* 关键字 / HTTP Method：优雅紫 */
+  --hl-operator: #475467; /* 运算符 */
+  --hl-special: #B04A5A; /* special(variableName)：this 等 */
+  --hl-type: #B45309; /* 类型名 / className：琥珀 */
+  --hl-atom: #B45309; /* 原子字面量 */
+  --hl-number: #1D4ED8; /* 数字：钴蓝深一档 */
+  --hl-bool: #1D4ED8;
+  --hl-definition: #1E40AF; /* Key / 属性名 / 定义处：沉稳深蓝 */
+  --hl-string: #047857; /* String / Value：温润森绿 */
+  --hl-comment: #8E9BAE; /* 注释：柔和灰蓝 */
+  --hl-variable: #334155; /* 普通变量名 */
+  --hl-tag: #B04A5A; /* 标签名 */
+  --hl-bracket: #667085; /* 括号 */
+  --hl-link: #2563EB; /* 链接 */
+  --hl-heading: #181C25; /* Markdown 标题：墨色加粗 */
+  --hl-meta: #B45309; /* 元信息 / 注解 */
+  --hl-class: #B45309;
+  --hl-property: #1E40AF;
+  --hl-function: #2563EB;
+  --hl-regexp: #B04A5A;
   --hl-search-match: rgba(250, 179, 135, 0.3); /* 搜索命中底色 */
   --hl-search-match-selected: rgba(250, 179, 135, 0.5); /* 当前搜索命中底色 */
 }

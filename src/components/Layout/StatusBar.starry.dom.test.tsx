@@ -40,22 +40,27 @@ const ROOT_LAYOUT = {
   display: "flex",
   "align-items": "center",
   "justify-content": "space-between",
-  height: "24px",
+  height: "26px",
   padding: "0 14px",
-  "font-size": "11px",
+  "font-size": "11.5px",
   "flex-shrink": "0",
   "font-variant-numeric": "tabular-nums",
   "z-index": "10",
   position: "relative",
 };
-/** 容器在非星夜皮肤下的内联玻璃底 */
+/** 容器在非星夜皮肤下的内联样式（Porcelain：rail 底 + 1px 顶边框，无毛玻璃） */
 const ROOT_GLASS = {
-  background: "var(--glass-bg)",
-  "-webkit-backdrop-filter": "var(--glass-blur)",
-  "backdrop-filter": "var(--glass-blur)",
-  "border-top": "0.5px solid var(--border)",
+  background: "var(--bg-rail)",
+  "border-top": "1px solid var(--border-subtle, var(--border))",
   color: "var(--text-secondary)",
 };
+
+/** 左侧文件路径 span（点击复制）的内联样式 */
+const PATH_STYLE =
+  "font-size: 11px; color: var(--text-muted, var(--text-tertiary)); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;";
+/** 1px 分隔竖线（非星夜；透明度统一 0.6） */
+const VLINE =
+  "width: 1px; height: 10px; background: var(--border-strong, var(--border)); opacity: 0.6; flex-shrink: 0;";
 
 let host: HTMLElement;
 let root: Root | null = null;
@@ -119,7 +124,7 @@ describe("StatusBar · 星夜流心", () => {
     const bar = barOf(c);
     expect(classesOf(bar)).toEqual(["sf-statusbar"]);
     expect(bar.getAttribute("style")).toBe(
-      "display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0px 14px; font-size: 11px; flex-shrink: 0; font-variant-numeric: tabular-nums; z-index: 10; position: relative;"
+      "display: flex; align-items: center; justify-content: space-between; height: 26px; padding: 0px 14px; font-size: 11.5px; flex-shrink: 0; font-variant-numeric: tabular-nums; z-index: 10; position: relative;"
     );
     expect(bar.style.background).toBe("");
     expect(bar.style.borderTop).toBe("");
@@ -131,8 +136,8 @@ describe("StatusBar · 星夜流心", () => {
     const c = mount(<StatusBar />);
     await settle();
     const seps = [...barOf(c).querySelectorAll(".sf-sep")];
-    // 左组：行 · 列 · 行数（2 条）；右组：大小 · 编码 · 换行符 · 缩进（3 条）
-    expect(seps).toHaveLength(5);
+    // 左组：路径 / 行 · 列 · 行数（1 条竖线）；右组：大小 · 编码 · 换行符 · 缩进（3 条）
+    expect(seps).toHaveLength(4);
     for (const s of seps) {
       expect(classesOf(s)).toEqual(["sf-sep"]);
       // 尺寸与渐变全由类提供，不写内联值
@@ -157,13 +162,16 @@ describe("StatusBar · 星夜流心", () => {
     expect(keyed[3].getAttribute("title")).toContain("换行符：CRLF");
 
     const plain = spans.filter((s) => classesOf(s).length === 0);
+    // 路径（点击复制）与左侧竖线也是无类 span；文字项含路径
     expect(plain.map((s) => [s.textContent?.trim(), s.getAttribute("style")])).toEqual([
+      ["/tmp/demo.ts", "font-size: 11px; color: var(--text-muted, var(--text-tertiary)); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;"],
+      ["", "width: 1px; height: 10px; background: var(--border-strong, var(--border)); opacity: 0.6; flex-shrink: 0;"],
       ["3 行", "opacity: 0.7;"],
       ["1.2 KB", "opacity: 0.6;"],
       ["Tab", "opacity: 0.6;"],
     ]);
-    // 文字项的顺序与内容不变
-    expect(labels(c)).toEqual(["行 2", "列 7", "3 行", "1.2 KB", "GBK", "CRLF", "Tab"]);
+    // 文字项顺序与内容（首位是文件路径）
+    expect(labels(c)).toEqual(["/tmp/demo.ts", "行 2", "列 7", "3 行", "1.2 KB", "GBK", "CRLF", "Tab"]);
   });
 
   it("光标移动、切换便签时内容随 store 更新，类不丢", async () => {
@@ -172,17 +180,17 @@ describe("StatusBar · 星夜流心", () => {
     act(() => {
       useEditorStore.getState().updateCursor("t1", { line: 3, column: 11 });
     });
-    expect(labels(c)).toEqual(["行 3", "列 11", "3 行", "1.2 KB", "GBK", "CRLF", "Tab"]);
+    expect(labels(c)).toEqual(["/tmp/demo.ts", "行 3", "列 11", "3 行", "1.2 KB", "GBK", "CRLF", "Tab"]);
 
     // 切到没有文件路径、也没记录过光标的便签：行列与大小项消失
     act(() => {
       useTabStore.getState().setActiveTab("t2");
     });
     await settle();
-    expect(labels(c)).toEqual(["2 行", "UTF-8", "LF", "2 空格"]);
+    expect(labels(c)).toEqual(["已保存于本地", "2 行", "UTF-8", "LF", "2 空格"]);
     // 分隔线共 3 条：左组行数前 1 条（改造前这里就是「· N 行」，没有行列时仍保留）、右组 2 条
     expect(barOf(c).querySelectorAll(".sf-sep")).toHaveLength(3);
-    expect([...barOf(c).querySelectorAll(".sf-status-key")].map((s) => s.textContent?.trim())).toEqual(["UTF-8", "LF"]);
+    expect([...barOf(c).querySelectorAll(".sf-status-key")].map((s) => s.textContent?.trim())).toEqual(["已保存于本地", "UTF-8", "LF"]);
     expect(classesOf(barOf(c))).toEqual(["sf-statusbar"]);
   });
 
@@ -194,8 +202,9 @@ describe("StatusBar · 星夜流心", () => {
     await settle();
     expect(classesOf(barOf(c))).toEqual(["sf-statusbar"]);
     expect(barOf(c).childElementCount).toBe(2);
-    expect(barOf(c).textContent).toBe("");
-    expect(c.querySelectorAll(".sf-sep, .sf-status-key")).toHaveLength(0);
+    expect(barOf(c).textContent).toBe("已保存于本地");
+    expect(c.querySelectorAll(".sf-sep")).toHaveLength(0);
+    expect(c.querySelectorAll(".sf-status-key")).toHaveLength(1);
   });
 
   it("运行中切换皮肤：星夜 → 默认 → 星夜，类与内联值互不残留", async () => {
@@ -208,14 +217,12 @@ describe("StatusBar · 星夜流心", () => {
     expect(classesOf(barOf(c))).toEqual([]);
     expect(starryClasses(c)).toEqual([]);
     const defaultOutline = outline(c);
-    // 默认皮肤：分隔改 1px 竖线（透明度 0.3 / 0.2 照旧），关键状态回到次级文字的透明度
-    const vline = (o: number) =>
-      `width: 1px; height: 10px; background: var(--border-strong); opacity: ${o}; flex-shrink: 0;`;
+    // 默认皮肤：首位是文件路径（点击复制），分隔为 1px 竖线（透明度统一 0.6），关键状态回到次级文字透明度
     expect(defaultOutline.map(([cls, style]) => [cls, style])).toEqual([
-      ["", "opacity: 0.7;"], ["", vline(0.3)], ["", "opacity: 0.7;"], ["", vline(0.2)], ["", "opacity: 0.7;"],
-      ["", "opacity: 0.6;"], ["", vline(0.2)], ["", "opacity: 0.6;"], ["", vline(0.2)], ["", "opacity: 0.8;"], ["", vline(0.2)], ["", "opacity: 0.6;"],
+      ["", PATH_STYLE], ["", VLINE], ["", "opacity: 0.7;"], ["", "opacity: 0.7;"], ["", VLINE], ["", "opacity: 0.7;"],
+      ["", "opacity: 0.6;"], ["", VLINE], ["", "opacity: 0.6;"], ["", VLINE], ["", "opacity: 0.8;"], ["", VLINE], ["", "opacity: 0.6;"],
     ]);
-    expect(labels(c)).toEqual(["行 2", "列 7", "3 行", "1.2 KB", "GBK", "CRLF", "Tab"]);
+    expect(labels(c)).toEqual(["/tmp/demo.ts", "行 2", "列 7", "3 行", "1.2 KB", "GBK", "CRLF", "Tab"]);
 
     act(() => {
       useSettingsStore.setState({ skin: "starryFlow" });
@@ -250,10 +257,11 @@ describe("StatusBar · 非星夜皮肤", () => {
     expect(starryClasses(c)).toEqual([]);
     expect(classesOf(bar)).toEqual([]);
     const style = bar.getAttribute("style") ?? "";
-    expect(style).toContain("background: var(--glass-bg)");
-    expect(style).toContain("backdrop-filter: var(--glass-blur)");
-    expect(style).toContain("border-top");
+    expect(style).toContain("background: var(--bg-rail)");
     expect(style).toContain("color: var(--text-secondary)");
+    // border-top 含 var() 简写在 happy-dom 里解析丢失（CSSOM 限制），改查组件源码契约
+    const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "./StatusBar.tsx"), "utf8");
+    expect(src).toMatch(/borderTop: starry \? undefined : "1px solid var\(--border-subtle/);
   });
 
   it("默认皮肤：分隔为 1px 竖线，各项透明度照旧（精修）", async () => {
@@ -261,17 +269,15 @@ describe("StatusBar · 非星夜皮肤", () => {
     const c = mount(<StatusBar />);
     await settle();
     const spans = [...barOf(c).querySelectorAll("span")];
-    // 7 个文字项 + 5 条 1px 竖线分隔（「行 / 列」之间的竖线透明度是 0.3，其余 0.2）
+    // 8 个文字项（首位路径）+ 5 条 1px 竖线分隔（透明度统一 0.6）
     expect(spans.map((s) => s.textContent?.trim())).toEqual(
-      ["行 2", "", "列 7", "", "3 行", "1.2 KB", "", "GBK", "", "CRLF", "", "Tab"]
+      ["/tmp/demo.ts", "", "行 2", "列 7", "", "3 行", "1.2 KB", "", "GBK", "", "CRLF", "", "Tab"]
     );
-    const vline = (o: number) =>
-      `width: 1px; height: 10px; background: var(--border-strong); opacity: ${o}; flex-shrink: 0;`;
     expect(spans.map((s) => s.getAttribute("style"))).toEqual([
-      "opacity: 0.7;", vline(0.3), "opacity: 0.7;", vline(0.2), "opacity: 0.7;",
-      "opacity: 0.6;", vline(0.2), "opacity: 0.6;", vline(0.2), "opacity: 0.8;", vline(0.2), "opacity: 0.6;",
+      PATH_STYLE, VLINE, "opacity: 0.7;", "opacity: 0.7;", VLINE, "opacity: 0.7;",
+      "opacity: 0.6;", VLINE, "opacity: 0.6;", VLINE, "opacity: 0.8;", VLINE, "opacity: 0.6;",
     ]);
-    expect(labels(c)).toEqual(["行 2", "列 7", "3 行", "1.2 KB", "GBK", "CRLF", "Tab"]);
+    expect(labels(c)).toEqual(["/tmp/demo.ts", "行 2", "列 7", "3 行", "1.2 KB", "GBK", "CRLF", "Tab"]);
   });
 
   it("少女粉皮肤：与默认皮肤走同一套原样式，没有任何 sf- 类", async () => {
@@ -279,7 +285,7 @@ describe("StatusBar · 非星夜皮肤", () => {
     const c = mount(<StatusBar />);
     await settle();
     expect(starryClasses(c)).toEqual([]);
-    expect(c.querySelectorAll("span")).toHaveLength(12);
-    expect(barOf(c).getAttribute("style")).toContain("background: var(--glass-bg)");
+    expect(c.querySelectorAll("span")).toHaveLength(13);
+    expect(barOf(c).getAttribute("style")).toContain("background: var(--bg-rail)");
   });
 });

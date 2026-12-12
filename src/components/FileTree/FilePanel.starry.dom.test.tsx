@@ -236,7 +236,7 @@ describe("NotesPanel · 星夜流心", () => {
     setSkin("starryFlow");
     return mountPanel("notes").then((c) => {
       const search = byTitle(c, "搜索便签");
-      const add = byTitle(c, "新建便签 (⌘N)");
+      const add = byTitle(c, "新建（下拉选择类型）");
       for (const b of [search, add]) {
         expect(classesOf(b), b.title).toEqual(["sf-icon-btn"]);
         expect(b.getAttribute("aria-label"), b.title).toBe(b.title);
@@ -253,7 +253,7 @@ describe("NotesPanel · 星夜流心", () => {
   it("悬停 / 移出不再由脚本改内联样式", () => {
     setSkin("starryFlow");
     return mountPanel("notes").then((c) => {
-      const add = byTitle(c, "新建便签 (⌘N)");
+      const add = byTitle(c, "新建（下拉选择类型）");
       const before = rawStyle(add);
       enter(add);
       leave(add);
@@ -274,7 +274,8 @@ describe("NotesPanel · 星夜流心", () => {
 
       click(search);
       expect(classesOf(search)).toEqual(["sf-icon-btn"]);
-      expect(c.querySelector("input")).toBeNull();
+      // 过滤框现为常驻（Porcelain），开关只切换高亮
+      expect(c.querySelector("input")).not.toBeNull();
     });
   });
 
@@ -298,7 +299,7 @@ describe.each(["default", "pink"] as const)("NotesPanel · 非星夜皮肤（%s�
     // 无障碍属性是星夜下才补的：其它皮肤的 DOM 与改造前完全一致
     expect(c.querySelector("[aria-label]")).toBeNull();
     const search = byTitle(c, "搜索便签");
-    const add = byTitle(c, "新建便签 (⌘N)");
+    const add = byTitle(c, "新建（下拉选择类型）");
     // 普通按钮：初始透明底 + 次要文字色
     expect(rawStyle(add)).toEqual({ ...ICON_BUTTON_LAYOUT, color: "var(--text-secondary)", background: "transparent" });
     // 开关按钮（关闭态）与之相同
@@ -705,16 +706,16 @@ describe("FilePanel · 非星夜金样（与改造前逐字节一致）", () => 
     expect(await collectGolden()).toEqual(base);
     expect(base).toMatchInlineSnapshot(`
       {
-        "notesCloseHover": "c7f507c24d008824a376a2fee242c254b694a49ca6bac16380b82ca328904ee5",
-        "notesCloseLeave": "1b715cf1d755c07f6a9d1ed8c228b878a9a91fb37483e77952e7c78b7c192cba",
-        "notesContextMenu": "99165509a41cdb7ffb080e03f8db146adaee6b858980b8d80787a1a7b53fb4fb",
-        "notesEmpty": "24de6d89122b13c6dfca63005160ca1ec8055e136ac287f36c24e0274468bdbd",
-        "notesList": "2dd8165ef52b8ad6174e58e5a9b1416fe582a75a1f1f1e976dd7ac3ed21c8594",
-        "notesRowHover": "45272e3ad0d01c9557637f535789d51ad5a4054bf87b5b65f97b14f04e140e8a",
-        "notesRowLeave": "9086da4c398efbc8efcd1d2c0dc0e11e25c47803a398e01999dbb3ea74e64b76",
-        "notesSearchNoMatch": "1191ac26a9b3d54cb83b13e32976d48e2b575f1966c902b7b82ea472640e5f5d",
-        "notesSearchOpen": "8ff17de37ecfa835f6dcbaf786fde510832f5b0393e0e63cdf2e4dec722ae4ca",
-        "notesSearchTyped": "6807c84fb7b6fa4dd01300106abd3b9e44fb088bee0bd5dde691195ef06910b1",
+        "notesCloseHover": "23300b87dbffbbc994785348c48dfc30edb3727bc1213bb86039ca39855313d5",
+        "notesCloseLeave": "3d26577a5e24eb6715c06ab537b838c9809e4ca52c3c2ed2d56223e968af8e8e",
+        "notesContextMenu": "f8ad8590868bbe07ec51e6ba643354285fda4d399b672f31254b08eb766859d3",
+        "notesEmpty": "f255476707a5943e797704e4c9a72bbb6aa281ec1db679836929cf5f118ac37f",
+        "notesList": "82b24e8b910bc2aa39b0f7bd45b95b27eeab23c9ed7a2d12c06595ad9bec913f",
+        "notesRowHover": "79675269fc281ed066516b4e995bdc32feee13fc4682b631382f43c2767f3510",
+        "notesRowLeave": "40def5ea771e94ea4a3f5e472e9052f5beca849d7671360e989764bc8054a0c2",
+        "notesSearchNoMatch": "154d4275c06b004b088acb34963d418fb666976ecb27d884663789ef7802684d",
+        "notesSearchOpen": "ea4a1d8b4f55c3d91c4df6800e892e113ef23ed2d8d7daf23eedf9f840df8dba",
+        "notesSearchTyped": "f602b896901f3d4303640d11fb7ec3deb28cfb2671dff96d148d8a6884a0233a",
         "treeConfirmDelete": "386c34d284f5e89b41d92a87b4c0a82697f72dbf30ddfe5fa8e60cbdf8b9a5e4",
         "treeContextMenu": "c56057b3337699cc8bc411f474cec4a76c7741841da646c65ff517057a9e97f0",
         "treeEmpty": "bb18b66be0f04b6539370eec82b4dc943a288bc4e1c6aacfc46f8ae9f6a7f73c",

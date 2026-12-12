@@ -159,7 +159,7 @@ function seed(skin: SkinId) {
   useTabStore.setState({ tabs: TABS.map((t) => ({ ...t })), activeTabId: "t1" });
   useEditorStore.setState({
     cursorPositions: { t1: { line: 2, column: 5 } }, quickOpenOpen: false, goToLineOpen: false,
-    commandPaletteOpen: false, markdownPreviewVisible: true, editorView: null,
+    commandPaletteOpen: false, mdViewMode: "preview", editorView: null,
   });
   useSearchStore.setState({ isOpen: false, mode: "find", query: "", replaceQuery: "", caseSensitive: false, useRegex: false });
   useHttpStore.setState({
@@ -456,7 +456,7 @@ async function collect(skin: SkinId): Promise<Snapshots> {
     ]);
     settings.useSettingsStore.setState({ skin, fontSize: 14, wordWrap: false, showLineEndings: true });
     tabs.useTabStore.setState({ tabs: TABS.map((t) => ({ ...t })), activeTabId: "t1" });
-    editor.useEditorStore.setState({ markdownPreviewVisible: withMd });
+    editor.useEditorStore.setState({ mdViewMode: withMd ? "preview" : "source" });
     return { TitleBar: mod.default, tabs, editor };
   }
 
@@ -467,9 +467,13 @@ async function collect(skin: SkinId): Promise<Snapshots> {
       const newBtn = btnByTitle(m.host, "新建便签 (⌘N)");
       await over(newBtn); snap("TitleBar.hoverNew", m);
       await out(newBtn); snap("TitleBar.unhoverNew", m);
-      const mdBtn = btnByTitle(m.host, "返回编辑模式");
-      await over(mdBtn); snap("TitleBar.hoverMd", m);
-      await out(mdBtn);
+      // 旧「预览切换」pill 已换成 Markdown 三段胶囊：悬停选中段（预览）
+      const seg = m.host.querySelector('[role="tablist"][aria-label="Markdown 视图模式"]');
+      const segPrev = seg?.querySelectorAll("button")[2] as HTMLElement | undefined;
+      if (segPrev) {
+        await over(segPrev); snap("TitleBar.hoverMd", m);
+        await out(segPrev);
+      }
       const settingsBtn = btnByTitle(m.host, "编辑设置");
       await over(settingsBtn); await click(settingsBtn);
       snap("TitleBar.menu", m);
@@ -497,9 +501,14 @@ async function collect(skin: SkinId): Promise<Snapshots> {
     const { TitleBar } = await loadTitleBar("default", false);
     await withM(<TitleBar />, async (m) => {
       snap("TitleBar.mdHidden", m);
-      const mdBtn = btnByTitle(m.host, "切换到预览模式");
-      await click(mdBtn); snap("TitleBar.mdOn", m);
-      await over(mdBtn); snap("TitleBar.mdOnHover", m);
+      // 三段胶囊：切到「预览」段再悬停
+      const segPrev = m.host
+        .querySelector('[role="tablist"][aria-label="Markdown 视图模式"]')
+        ?.querySelectorAll("button")[2] as HTMLElement | undefined;
+      if (segPrev) {
+        await click(segPrev); snap("TitleBar.mdOn", m);
+        await over(segPrev); snap("TitleBar.mdOnHover", m);
+      }
     });
   }
   for (const mode of ["mac", "win"] as const) {
@@ -528,7 +537,7 @@ async function collect(skin: SkinId): Promise<Snapshots> {
 }
 
 describe("非星夜皮肤零改动守卫（默认 / 少女粉）", () => {
-  it("18 个组件 122 个状态的 DOM 与内联样式逻辑值，与星夜流心改造前的基线一致；少女粉与默认完全相同", async () => {
+  it("18 个组件 122 个状态的 DOM 与内联样式逻辑值，与 Porcelain 精修后基线一致；少女粉与默认完全相同", async () => {
     const base = await collect("default");
     const pink = await collect("pink");
     expect(Object.keys(base)).toHaveLength(122);
@@ -563,7 +572,7 @@ describe("非星夜皮肤零改动守卫（默认 / 少女粉）", () => {
         "GlobalSearch.typed": "9013ef2f23388ba16b0489f1333076a5ea70244d21f3f704c75e7dee5ee81839",
         "GoToLine": "70ed366acc4196ad056223ff54baf0b30ccf5655e3bdc4ca811ad7fd151bad71",
         "GoToLine.typed": "c2ffbdb03bf8497caedb282857aee52aeaab2dbb0f88f56544c9a6d342093b70",
-        "HttpBlockBar": "4807795501480a1733c23342b78224f1f93f54ef46245b5855a1e6a37d048ef5",
+        "HttpBlockBar": "c5b4764ea9f44a70daf5961f20664945ff1e4bd37fadd33c4dbfb4cb027d5131",
         "HttpBlockBar.empty": "bcdf16014579482adf93a35c87afa1a7e2589b7854f895498243768812c8f39a",
         "HttpPanel.dirOpen": "2bd2600bc03c65c6cf8951cab1eb6a321434348bdf51a18fa740428e42185b25",
         "HttpPanel.envPicked": "909ece471247d89b93ccfa32ae09a0411e75732fd9f805b1b2d2440023eaa66c",
@@ -572,13 +581,13 @@ describe("非星夜皮肤零改动守卫（默认 / 少女粉）", () => {
         "HttpPanel.renaming": "12a620726edf33ebef4d3ab9e6f678d2a7815582976ad81eab8f66be0e0e498b",
         "HttpPanel.root": "291a3e08698d3b27e5461dd9da6ff85ee11f495b3d23698165d989c0e639df56",
         "HttpPanel.rowHover": "eb7a6d8f1be42346f8ffef015010f4b0c59582d77f6c157f25ff786542c74f7e",
-        "HttpResultPanel.error": "c24bf7b5626e72f050c504abc75f08018d3b05b5e7c5fe72e2478663c0d6980c",
-        "HttpResultPanel.headers": "e7db510bd269a745cc2cf72140c018a92603a7caddbb9170e80af9983db98fcf",
-        "HttpResultPanel.hoverTab": "0bbcf6b6cfaa700264e61c450cbc87288902e206d3957c9dc09a1c8c63cdc0d3",
-        "HttpResultPanel.idle": "11b1bb3caa17c56077b61916320f7a4c392a1b8380bba1cd60d9614fbc9c9280",
-        "HttpResultPanel.raw": "34309718b3e95150694b73731004f687f43286f9def954dcc33356a493e7ad5d",
-        "HttpResultPanel.response": "0bbcf6b6cfaa700264e61c450cbc87288902e206d3957c9dc09a1c8c63cdc0d3",
-        "HttpResultPanel.sending": "395dbeabaaafceb451c38a3f1be962dff7760c57449fffd4bbf1e96d51c17041",
+        "HttpResultPanel.error": "c5f57f45022f78cd34794428c39b3f6c5a0904c41e62374f25e6f86f260aa5e6",
+        "HttpResultPanel.headers": "355173cc12fdf50a70997146d891b235ad27172dfc79b16619b104bbc2f3763e",
+        "HttpResultPanel.hoverTab": "8348648aec7ea166121fe94e9d8b39b755aa08aed03ae6bd668a0caf33f4e802",
+        "HttpResultPanel.idle": "915a030fa08f9b7aab0e3c13ed39c3f3575c5e91a026c742c84303c8a07f16ec",
+        "HttpResultPanel.raw": "658dfc2b464e33b6561764b5553237827111e77ad63b01bb628ac26f6c04329a",
+        "HttpResultPanel.response": "8348648aec7ea166121fe94e9d8b39b755aa08aed03ae6bd668a0caf33f4e802",
+        "HttpResultPanel.sending": "09ca23408b84f9efd47d0afdc70c2afadf7b99f3d06ed43545104bef88dac00b",
         "Modal": "282808c03465d175678484948e170784e91132f81d2167e52bbb8329ef283711",
         "Modal.bare": "b8bb8a9aceee66f2433620bc79346d9dc96ee8330f16246fe76902fc488679b4",
         "Modal.closeHover": "da8bcc35f7348488fb5df2f3999ee1539ac9ab1f3e1ed9010af558507ef7f243",
@@ -588,39 +597,39 @@ describe("非星夜皮肤零改动守卫（默认 / 少女粉）", () => {
         "QuickOpen": "cf67f4d8f8964e1fb4c4b2cc73576673a35879793a6448582db6211e69f78dd9",
         "QuickOpen.noMatch": "c43451319e44b066ef0cee1122b628c0325379a6a3372d32dffae5e398db7537",
         "QuickOpen.typed": "fa8c63d1625d5e3e99fba29d59e5111ad959829752e00357ecb637ec14bd29c8",
-        "StatusBar": "d0e9024d35c3d52860fbf0264801867ff752881993baed4f22b6ab7ac9b48446",
-        "StatusBar.noTab": "c48bab7865ad73e507215891e8104e8389630e317c68a8f30da01e00e06e0de1",
-        "StatusBar.size": "d0e9024d35c3d52860fbf0264801867ff752881993baed4f22b6ab7ac9b48446",
-        "TitleBar": "ad1d32b83d4ab94329792829811059b9a8071a212162e82a9994ff863b632620",
-        "TitleBar.hoverMd": "08ea36d6c72e6362ba1b322dfabb7b4a0504cddadfa8351a3f2f00c293f1f073",
-        "TitleBar.hoverNew": "10f80d4a4e27ec5e5d7d0d3987f17209c869314a0058cd4426eeced60a41eab2",
-        "TitleBar.mac": "ad91aa105ecea0a85b7c199b35e3d12a17f6b8b26bdff48ac682f574c24cb7c7",
-        "TitleBar.mac.menu": "57abdba84d567df5c0453fe4e4a0e7b3a8f8b7c353e6579c103682246fbfe2ff",
-        "TitleBar.mdHidden": "5be0490d3a59da1b73c3e7dc57750e1d24e04d37b597446fb35c573b47c0f60e",
-        "TitleBar.mdOn": "ad1d32b83d4ab94329792829811059b9a8071a212162e82a9994ff863b632620",
-        "TitleBar.mdOnHover": "ad1d32b83d4ab94329792829811059b9a8071a212162e82a9994ff863b632620",
-        "TitleBar.menu": "5dbb46ba553332f2868e993bd2d0fd8a1ede88f37560fe7aac09664cabfa4a13",
-        "TitleBar.menu.encOpen": "b07ca43a2254d80334994ad3f772c00f19f8e72639aaf3da856c622a105bba44",
-        "TitleBar.menu.encPicked": "8409de43cd65f5b3e18c7c288703ecd3d5024ffc01e0a50648dd58e9793aee64",
-        "TitleBar.menu.fontMinus": "3856e845683dc3876c7bd014c967acce67a6d6ff93d0a5e58ffbc93451a24f20",
-        "TitleBar.menu.fontOpen": "dd9a126c1d7a1e3be9b96ccc43a4a1158ea1a965b562a2eb7d15bf1534fe02b5",
-        "TitleBar.menu.fontOptHover": "259a0cc6fee0895fec70d0d37f638300ed200455c2c3b381c02ae15c68ea25a1",
-        "TitleBar.menu.fontOptOut": "e5ea1be15cbefac89c37a00b2cb1984223f7e56cb91d3f0b413839d4f963774d",
-        "TitleBar.menu.fontPicked": "47d1135b4586bc77a7c0e30f666f06972c9b01df5eea69fad4dc164f940bdbf3",
-        "TitleBar.menu.hoverSave": "a659ec1d3937cfd524fe7c4b25bea295e5be3a01b481597c3862f4e3b2c88ba5",
-        "TitleBar.menu.leOff": "021f96a92ffe2e5a46e91e50f833517aac2c6f23d85225253fe946fd283f8d88",
-        "TitleBar.menu.settingsOut": "77e64ce688e0e6248c90982d6cab5455fa217e8d4ba874909c56ee9661e272db",
-        "TitleBar.menu.wrapOn": "9d485db0afa78d561451db1b0d4df4549ebf26b4083241e3db4d79370ee2eb3e",
-        "TitleBar.menuClosed": "5dbc34229203f0416f204f53e1e699a374843033cd92a25eeff06318d6095083",
-        "TitleBar.noTab": "4fe21cdca3100b34872eaea5de2e662827754307f2d62a9f8fe19dfac30a8db8",
-        "TitleBar.unhoverNew": "08ea36d6c72e6362ba1b322dfabb7b4a0504cddadfa8351a3f2f00c293f1f073",
-        "TitleBar.win": "f2419be78fd650007bfbdc9f1fecb2c375883a96c0994d161584b1dc17a0c8cc",
-        "TitleBar.win.closeHover": "c1efd04ec3bc881cc73ea8251aa326f594fb0f6748b9ad8aee0841f448545c53",
-        "TitleBar.win.closeOut": "1a85f6539d9f4506548a32358a8f4789bf40dac829b351c536deea53a64b9654",
-        "TitleBar.win.controlsOut": "b00fb526dcf947d80b7f7aa3175feee559b2826ae545168c86014aa12e531181",
-        "TitleBar.win.maxHover": "de190e1dcf8c9cae01c0057b5b0b495c4a8560871ce39b82899fcef6fbb4f19f",
-        "TitleBar.win.menu": "25e0a378fb88e1c99c1d043953c2b9db821692adbbdd497af51c6c26740f6e42",
-        "TitleBar.win.minHover": "8a8df2a2c9d6c096677f794381f77541cb5ed1920e137fee6b62b75994c03e57",
+        "StatusBar": "9fa2dd1e0577c2737f17ca7a85632821c18d6114aa6673de47affb8fefbf9597",
+        "StatusBar.noTab": "b6f63f64a9a281c5f590b766a8e81697c2a7b6c6b5582f3e0617938d805c98d2",
+        "StatusBar.size": "9fa2dd1e0577c2737f17ca7a85632821c18d6114aa6673de47affb8fefbf9597",
+        "TitleBar": "2cb4bcad9a76c5c9df3903d947faea23986015a08ebd72045aa44735f287e104",
+        "TitleBar.hoverMd": "56aed46a187ea2f8e96f9b9a1ef74ecd6a08bc201edc0cfc0f3bf362abdb64ad",
+        "TitleBar.hoverNew": "d60c9d31ea251db9b7dad55c5ccbcf9d6845475d5c68a38d0cfb197504adc10a",
+        "TitleBar.mac": "bf753b06fea0f7faea14102327ea8ef9496b9b0b34545fd9d11a934972289f2d",
+        "TitleBar.mac.menu": "235d4aa6612c4b2b34221a936b0a2205846dd2491fecd7e1d93322528b4385d4",
+        "TitleBar.mdHidden": "633eec6e5a31af5a87687db7064fa0650ce000b926286a2ee1f6d8cef7fc7f00",
+        "TitleBar.mdOn": "bee23f3cb69728d804342dc6817d3c107b2668dd9e72119758ea1051b40b4ec6",
+        "TitleBar.mdOnHover": "bee23f3cb69728d804342dc6817d3c107b2668dd9e72119758ea1051b40b4ec6",
+        "TitleBar.menu": "9bd87d2ba68edfd8382435e0f67b5d90e344296550c3493088bef48c59731235",
+        "TitleBar.menu.encOpen": "fd8c8f55bee7177cf073c37502e47b9a3c3e6654d442ff76c40db7777e63ef3c",
+        "TitleBar.menu.encPicked": "2e7cb67b1eb53cfc354d76af29ad3df7a05a572d277317e73924fea5f4207bc0",
+        "TitleBar.menu.fontMinus": "1bbf0163001d82b91daf858d8fb34bc5dcc4ea2ee935ee3bec0fb46e709f4186",
+        "TitleBar.menu.fontOpen": "4e6f03637cde6f32379a6b1ae17e32752a96c9808b06678ae0c2c6d04ad84d9e",
+        "TitleBar.menu.fontOptHover": "d602049ef88977e22f45a4e1b2b5cbe8a7e8a32643be0f66e7314b26ae0e1b5f",
+        "TitleBar.menu.fontOptOut": "5dcf903427db9c6a75a81c1aedcf0a6e490a7909746f3fc65daaa27b10ea468a",
+        "TitleBar.menu.fontPicked": "75d08be8cc4c539714ee3b0dd7cb0e7c6cf5110ec77fb99af88029a405456c9a",
+        "TitleBar.menu.hoverSave": "71c31620e157584a403ea2b83ca7db45c88ee816d1c83adfb1eb5102f9dff261",
+        "TitleBar.menu.leOff": "8922e3bca9176a2b3073ca10cc675d176ef1a96ecf60d4342688827609814e94",
+        "TitleBar.menu.settingsOut": "838ea4474d9fbb0c1227e089d15bbc129db4836b438ff6bbb228f54733d530e7",
+        "TitleBar.menu.wrapOn": "5bccff8de6b55674e0a6e5a7a30507258ad030001ebb9b6d27b0d6127d2a540c",
+        "TitleBar.menuClosed": "1ec98f383453074f151ebf67ca85169c058a18eebab91712d923ee4fe162017c",
+        "TitleBar.noTab": "569aea8804bbf3e3512c2473ed0428c23de3d6c49fb734d4a91fb50983a6c9b6",
+        "TitleBar.unhoverNew": "56aed46a187ea2f8e96f9b9a1ef74ecd6a08bc201edc0cfc0f3bf362abdb64ad",
+        "TitleBar.win": "a22eb3ff220eac780d07f9703821b37209ffd8a15f84110140bb4ceffe1877fb",
+        "TitleBar.win.closeHover": "3058f534451d1e1c2d407150329a7afe5875561748aa40422901038f275835d2",
+        "TitleBar.win.closeOut": "b26242ef96ab9a7b9e53595bc8e64aca6725bb013a969b20a4cd11fb88066524",
+        "TitleBar.win.controlsOut": "954c21e48a9512eef1ee5f6e71ea8a6c5848a5370fea7ba6c1e06ca5f3c49809",
+        "TitleBar.win.maxHover": "538ecdd8c7269d94303ec4203e6539d307b819479dba0f00f8875da4b6c0c897",
+        "TitleBar.win.menu": "98b8e96117a0b90c2da82f883cd88490e8d02d49f48319dc0a03b79536474332",
+        "TitleBar.win.minHover": "603ff19a218ca5729f3ff42d74a83f2adfd1fd0f19391ce3a4fe7bc2423b4e70",
         "ToolsPanel.base64": "72243423edec550086180a86f1fc7102d060a087f5ccc737a6085cc910cf82df",
         "ToolsPanel.color": "55dfb6e628f2f7ca00c1a2ba44131fb3a580d8f2b2943f2750ef05ebbe2e5719",
         "ToolsPanel.json": "3ba1b4aa423eafe6bc3441ab7dc6486518651ee3836d13fbd571e00f38be9825",

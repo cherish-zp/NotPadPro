@@ -3,14 +3,14 @@ export type SidebarView = "tabs" | "files" | "search" | "git" | "tools" | "plugi
 /** 侧边栏图标栏视图 id（不含底部设置按钮），自上而下 */
 export type RailViewId = "tabs" | "files" | "search" | "tools" | "plugins" | "http";
 
-/** 图标栏展示顺序：便签 → 文件 → 搜索 → 工具 → 插件 → HTTP */
+/** 图标栏展示顺序（Porcelain 高频优先）：便签 → 文件 → 搜索 → HTTP → 工具 → 插件 */
 export const RAIL_VIEWS: Array<{ id: RailViewId; label: string }> = [
   { id: "tabs", label: "便签" },
   { id: "files", label: "文件" },
   { id: "search", label: "搜索" },
+  { id: "http", label: "HTTP" },
   { id: "tools", label: "工具" },
   { id: "plugins", label: "插件" },
-  { id: "http", label: "HTTP" },
 ];
 
 /** 内容面板 id：便签与文件是两个独立面板，不再叠加展示 */

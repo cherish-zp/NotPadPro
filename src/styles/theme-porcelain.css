@@ -1,0 +1,103 @@
+/* ═══════════════════════════════════════════
+   高级白 · Porcelain / Alabaster Light
+   默认浅色主题的面层样式（默认 / 少女粉之外的浅色基座）
+   ═══════════════════════════════════════════ */
+
+/* 作用域：浅色（无 .dark、无任何皮肤类）时生效。
+   皮肤（星夜流心 / 少女粉）自带完整令牌块且特异性相同，靠加载顺序（本文件在 index.css 之后）
+   与皮肤类不匹配自然退出。 */
+
+/* ── Surface 阶梯：由外到内的明度递增 ── */
+
+/* 顶栏：霜雾银白 + 1px 底边框（一体化无界衔接） */
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) .sf-titlebar,
+html:not(.dark):not(.skin-starry-flow):not(.skin-pink) header {
+  background: var(--bg-rail);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* 功能导航栏：霜雾银白 */
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) .sf-rail {
+  background: var(--bg-rail);
+}
+
+/* 第二列列表栏：云絮浅白 */
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) .sf-panel {
+  background: var(--bg-sidebar);
+}
+
+/* 编辑区 / Markdown 预览 / HTTP 响应面板：温润瓷白 */
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) .sf-veil {
+  background: var(--bg-canvas);
+}
+
+/* 状态栏：浅霜白 + 1px 顶边框 */
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) .sf-statusbar {
+  background: var(--bg-rail);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ── 浮层：纯白 + 极轻弥散阴影（弹窗 / 菜单 / HTTP 控制条 / 卡片） ── */
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) .sf-glass-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+/* ── 选中文件卡片：极柔和冰蓝底 ── */
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) {
+  --row-selected: var(--bg-selected-card);
+}
+
+/* ── HTTP Method 语义徽章（低饱和高级感） ── */
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) .http-method-badge {
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) .http-method-badge[data-method="GET"] {
+  color: var(--http-get);
+}
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) .http-method-badge[data-method="POST"] {
+  color: var(--http-post);
+}
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) .http-method-badge[data-method="PUT"] {
+  color: var(--http-put);
+}
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) .http-method-badge[data-method="DELETE"],
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) .http-method-badge[data-method="DEL"] {
+  color: var(--http-delete);
+}
+
+/* ── 响应面板滑入（HTTP 响应抽屉） ── */
+@keyframes porcelain-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+:root:not(.dark):not(.skin-starry-flow):not(.skin-pink) .porcelain-slide-up {
+  animation: porcelain-slide-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ── 未保存圆点：精致呼吸（替代生硬星号） ── */
+@keyframes porcelain-dot-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.8);
+    opacity: 0.6;
+  }
+}
+.porcelain-dot-breathe {
+  animation: porcelain-dot-breathe 2.4s ease-in-out infinite;
+}

@@ -16,8 +16,8 @@ describe("selectSidebarView", () => {
 });
 
 describe("RAIL_VIEWS", () => {
-  it("便签和文件是独立视图，文件排在搜索上面，HTTP 排在插件之后", () => {
-    expect(RAIL_VIEWS.map((v) => v.id)).toEqual(["tabs", "files", "search", "tools", "plugins", "http"]);
+  it("便签和文件是独立视图，文件排在搜索上面，HTTP 提前（高频优先）", () => {
+    expect(RAIL_VIEWS.map((v) => v.id)).toEqual(["tabs", "files", "search", "http", "tools", "plugins"]);
   });
 
   it("每个视图都有标题（tooltip 用）", () => {

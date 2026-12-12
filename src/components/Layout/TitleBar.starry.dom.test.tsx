@@ -171,7 +171,7 @@ async function loadTitleBar(env: Env, skin: SkinId): Promise<Loaded> {
   setSkin(skin);
   act(() => {
     tabs.useTabStore.setState({ tabs: TABS.map((t) => ({ ...t })), activeTabId: "t1" });
-    editor.useEditorStore.setState({ markdownPreviewVisible: true });
+    editor.useEditorStore.setState({ mdViewMode: "preview" });
   });
   return { TitleBar: mod.default, setSkin };
 }
@@ -211,12 +211,11 @@ describe("TitleBar · 星夜流心", () => {
     const { TitleBar } = await loadTitleBar("default", "starryFlow");
     const c = mount(<TitleBar />);
     const newBtn = btnByTitle(c, "新建便签 (⌘N)");
-    const mdBtn = btnByTitle(c, "返回编辑模式");
     const saveBtn = btnByTitle(c, "保存 (⌘S)");
     const updateBtn = btnByTitle(c, "检查更新");
     const settingsBtn = btnByTitle(c, "编辑设置");
 
-    for (const [label, b] of [["新建", newBtn], ["预览", mdBtn], ["保存", saveBtn], ["更新", updateBtn], ["设置", settingsBtn]] as const) {
+    for (const [label, b] of [["新建", newBtn], ["保存", saveBtn], ["更新", updateBtn], ["设置", settingsBtn]] as const) {
       expect(classesOf(b), label).toContain("sf-icon-btn");
       const layer = b.querySelector(":scope > .sf-ripple-host");
       expect(layer, `${label} 光波层`).not.toBeNull();
@@ -225,15 +224,22 @@ describe("TitleBar · 星夜流心", () => {
       expect(b.querySelectorAll(".sf-ripple")).toHaveLength(0);
     }
 
-    // 新建 / 预览钮：不再内联文字色与底色（由类提供：默认柔和灰蓝，悬停发光 + 淡底）
+    // 新建钮：不再内联文字色与底色（由类提供：默认柔和灰蓝，悬停发光 + 淡底）
     expect(rawStyle(newBtn)).toEqual(ICON_LAYOUT);
     expect(rawStyle(settingsBtn)).toEqual(ICON_LAYOUT);
     expect(rawStyle(saveBtn)).toEqual(ICON_LAYOUT);
     // 悬停色调在极光青（默认）与星河紫之间交替
     expect(newBtn.getAttribute("data-tone")).toBeNull();
-    expect(mdBtn.getAttribute("data-tone")).toBe("purple");
     expect(saveBtn.getAttribute("data-tone")).toBe("purple");
     expect(settingsBtn.getAttribute("data-tone")).toBeNull();
+
+    // md 三段式胶囊切换器（源码 / 分屏 / 预览）：普通 button，不带 sf- 类
+    const segment = c.querySelector('[role="tablist"][aria-label="Markdown 视图模式"]') as HTMLElement;
+    expect(segment).not.toBeNull();
+    const segButtons = [...segment.querySelectorAll("button")];
+    expect(segButtons.map((b) => b.textContent)).toEqual(["源码", "分屏", "预览"]);
+    expect(segButtons[2].getAttribute("aria-selected")).toBe("true");
+    for (const b of segButtons) expect(b.querySelector(".sf-ripple-host")).toBeNull();
   });
 
   it("图标按钮：星夜下不挂悬停脚本——移入移出不往内联样式写任何值；按下在按钮内产生一枚光波", async () => {
@@ -257,21 +263,29 @@ describe("TitleBar · 星夜流心", () => {
     expect(newBtn.querySelectorAll(".sf-ripple")).toHaveLength(0);
   });
 
-  it("预览中的 Markdown 切换钮挂 sf-active（蓝紫渐变底），不内联强调色", async () => {
+  it("Markdown 三段胶囊：选中段高亮（elevated 底 + 强调色），非选中段灰蓝", async () => {
     const { TitleBar } = await loadTitleBar("default", "starryFlow");
     const c = mount(<TitleBar />);
-    const mdBtn = btnByTitle(c, "返回编辑模式");
-    expect(classesOf(mdBtn)).toEqual(["sf-icon-btn", "sf-active"]);
-    expect(rawStyle(mdBtn)).toEqual({
+    const segment = c.querySelector('[role="tablist"][aria-label="Markdown 视图模式"]') as HTMLElement;
+    const segButtons = [...segment.querySelectorAll("button")];
+    const on = segButtons[2];
+    expect(on.getAttribute("aria-selected")).toBe("true");
+    expect(rawStyle(on)).toEqual({
       display: "flex",
       "align-items": "center",
       gap: "4px",
-      padding: "4px 8px",
-      "border-radius": "6px",
-      "font-size": "12px",
-      "flex-shrink": "0",
+      padding: "3px 9px",
+      "border-radius": "5px",
+      "font-size": "11.5px",
+      border: "none",
       cursor: "pointer",
+      background: "var(--bg-elevated)",
+      color: "var(--accent)",
+      "box-shadow": "0 1px 2px rgba(15, 23, 42, 0.08)",
+      "font-weight": "600",
+      transition: "all 150ms ease",
     });
+    expect(rawStyle(segButtons[1])).toMatchObject({ background: "transparent", color: "var(--text-secondary)" });
   });
 
   it("设置面板：挂 sf-glass-card sf-enter，去掉内联底色 / 边框 / 阴影 / 毛玻璃 / 进场动画", async () => {
@@ -440,14 +454,19 @@ describe("TitleBar · 非星夜皮肤", () => {
     leave(settingsBtn);
     expect(rawStyle(settingsBtn)).toEqual({ ...ICON_LAYOUT, color: "var(--accent)", background: "transparent" });
 
-    // 预览中的 Markdown 切换钮：强调色 + 悬停底，移出后保持
-    const mdBtn = btnByTitle(c, "返回编辑模式");
-    expect(rawStyle(mdBtn)).toEqual({
-      display: "flex", "align-items": "center", gap: "4px", padding: "4px 8px", "border-radius": "6px",
-      "font-size": "12px", "flex-shrink": "0", color: "var(--accent)", background: "var(--bg-hover)", cursor: "pointer",
-    });
-    leave(mdBtn);
-    expect(rawStyle(mdBtn).background).toBe("var(--bg-hover)");
+    // Markdown 三段胶囊：选中段（预览）elevated 底 + 强调色，非选中段灰蓝；均无光波层
+    const segment = c.querySelector('[role="tablist"][aria-label="Markdown 视图模式"]') as HTMLElement;
+    const segButtons = [...segment.querySelectorAll("button")] as HTMLElement[];
+    expect(segButtons[2].getAttribute("aria-selected")).toBe("true");
+    for (const [i, b] of segButtons.entries()) {
+      expect(rawStyle(b)).toEqual({
+        display: "flex", "align-items": "center", gap: "4px", padding: "3px 9px", "border-radius": "5px",
+        "font-size": "11.5px", border: "none", cursor: "pointer",
+        ...(i === 2
+          ? { background: "var(--bg-elevated)", color: "var(--accent)", "box-shadow": "0 1px 2px rgba(15, 23, 42, 0.08)", "font-weight": "600", transition: "all 150ms ease" }
+          : { background: "transparent", color: "var(--text-secondary)", "box-shadow": "none", "font-weight": "400", transition: "all 150ms ease" }),
+      });
+    }
   });
 
   it("默认皮肤：设置面板仍是内联强玻璃底 + 毛玻璃 + 细边 + 阴影 + 原进场动画", async () => {

@@ -1,5 +1,7 @@
 import React, { memo, useState, useRef, useCallback } from "react";
-import { X, Pin } from "lucide-react";
+import { X, Pin, Globe, FileText, FileCode2, Braces, KeyRound } from "lucide-react";
+import { fileTypeMeta, shortParent } from "@/utils/fileMeta";
+import type { FileKind } from "@/utils/fileMeta";
 import type { Tab } from "@/types";
 import { useStarrySkin } from "@/hooks/useStarrySkin";
 
@@ -18,6 +20,22 @@ interface TabItemProps {
   /** 拖拽排序：在行上按下指针时触发（父级监听 window 的 pointermove/up 完成排序）；
    *  第二个参数为本行的 dataTabIndex */
   onRowPointerDown?: (e: React.PointerEvent, tabIndex: number) => void;
+}
+
+/** 文件类型小图标（Porcelain 第一行）：低饱和识别色由 fileTypeMeta 提供 */
+const KIND_ICONS: Record<FileKind, typeof Globe> = {
+  http: Globe,
+  markdown: FileText,
+  env: KeyRound,
+  json: Braces,
+  code: FileCode2,
+  text: FileText,
+};
+
+/** 便签第二行的时间戳：HH:mm（无路径内存便签展示创建时间） */
+function shortTime(ts: number): string {
+  const d = new Date(ts);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 function TabItem({
@@ -71,7 +89,9 @@ function TabItem({
         display: "flex",
         alignItems: "center",
         gap: 0,
-        padding: "5px 6px 5px 0",
+        // Porcelain 卡片式条目：左右留白 + 圆角 + 行间呼吸感（文件列表不再是密铺表格）
+        margin: "0 8px 2px",
+        padding: "6px 6px 6px 0",
         cursor: "pointer",
         // 星夜：选中 / 悬停底色交给 .sf-selected / .sf-item:hover，不再写内联 background。
         // 其它皮肤：选中 = 冷蓝浅底（--row-selected，替代发灰的旧底色），悬停 = 圆角灰底
@@ -86,9 +106,8 @@ function TabItem({
         transition: starry ? undefined : "background 0.15s",
         position: "relative",
         minHeight: 30,
-        // 行间 2px 间距 + 圆角（列表不再像表格）；星夜的圆角 + 裁切供流光边框 / 指示线使用
-        marginBottom: 2,
-        borderRadius: 6,
+        // 星夜：圆角 + 裁切，供流光边框 / 指示线使用
+        borderRadius: 8,
         overflow: starry ? "hidden" : undefined,
       }}
     >
@@ -120,19 +139,16 @@ function TabItem({
         minWidth: 0, // critical for flex text truncation
         paddingLeft: 8,
       }}>
-        {/* Icon: file */}
-        {/* 星夜：当前行的强调色圆点挂 sf-dot（细腻呼吸）；自定义色圆点保持原样 */}
-        <span
-          className={starry && isActive && !tab.color ? "sf-dot" : undefined}
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: "50%",
-            background: tab.color || (isActive ? "var(--accent)" : "var(--text-secondary)"),
-            flexShrink: 0,
-            opacity: tab.color ? 1 : 0.4,
-          }}
-        />
+        {/* 文件类型精致小图标（低饱和识别色，替代彩色圆点） */}
+        {(() => {
+          const meta = fileTypeMeta(tab.name);
+          const Icon = KIND_ICONS[meta.kind];
+          return (
+            <span data-kind-icon={meta.kind} style={{ display: "flex", alignItems: "center", paddingLeft: 8, flexShrink: 0 }}>
+              <Icon size={13} style={{ color: meta.color, flexShrink: 0 }} />
+            </span>
+          );
+        })()}
 
         {/* Tab name or edit input */}
         {editing ? (
@@ -176,19 +192,31 @@ function TabItem({
             >
               {tab.name}
             </span>
-            {tab.filePath && (
+            {/* 第二行：简短父目录（省略冗长前缀）或便签创建时间；完整路径在 Tooltip */}
+            {tab.filePath ? (
               <span
                 style={{
-                  fontSize: 10,
+                  fontSize: 11,
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
-                  color: "var(--text-secondary)",
+                  color: "var(--text-muted, var(--text-tertiary))",
                   lineHeight: 1.2,
                 }}
                 title={tab.filePath}
               >
-                {tab.filePath}
+                {shortParent(tab.filePath) || tab.filePath}
+              </span>
+            ) : (
+              <span
+                style={{
+                  fontSize: 11,
+                  color: "var(--text-muted, var(--text-tertiary))",
+                  lineHeight: 1.2,
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {shortTime(tab.createdAt)}
               </span>
             )}
           </div>
@@ -220,8 +248,8 @@ function TabItem({
           }} />
         )}
 
-        {/* Close button - always visible for file tabs with filePath */}
-        {(hovered || isActive || tab.filePath) && !editing && (
+        {/* Close button：默认隐藏，仅在悬停（或当前行）优雅淡入——降低视觉噪音 */}
+        {(hovered || isActive) && !editing && (
           <button
             onClick={(e) => { e.stopPropagation(); onClose(tab.id); }}
             title={starry ? "关闭" : undefined}
@@ -239,7 +267,8 @@ function TabItem({
               cursor: "pointer",
               flexShrink: 0,
               background: starry ? undefined : "transparent",
-              opacity: hovered || isActive ? 1 : 0.5,
+              opacity: hovered ? 1 : 0.45,
+              transition: "opacity 150ms ease, background 150ms ease",
             }}
             onMouseEnter={
               starry ? undefined : (

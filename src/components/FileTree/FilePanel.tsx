@@ -123,6 +123,26 @@ function NotesSection() {
   const moveTabDown = useTabStore((s) => s.moveTabDown);
   const togglePinTab = useTabStore((s) => s.togglePinTab);
 
+  const [newMenuOpen, setNewMenuOpen] = useState(false);
+  const newMenuRef = useRef<HTMLDivElement>(null);
+  // 打开本地文件（mac 文件选择器）：与既有 useTauri 流程一致，仅聚焦「选择后打开」
+  const { readFile, detectEncoding, openDialog } = useTauri();
+  const openPicker = async () => {
+    try {
+      const picked = await openDialog();
+      if (picked) await openPathAsTab(picked, { readFile, detectEncoding });
+    } catch {
+      /* 非 Tauri 环境忽略 */
+    }
+  };
+  useEffect(() => {
+    if (!newMenuOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (newMenuRef.current && !newMenuRef.current.contains(e.target as Node)) setNewMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [newMenuOpen]);
   const [filter, setFilter] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; tabId: string } | null>(null);
@@ -249,34 +269,87 @@ function NotesSection() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
-      {/* Header */}
+      {/* Header（Porcelain）：简洁标题 + 新建下拉 + 常驻即时过滤搜索框 */}
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "8px 10px 6px 12px", flexShrink: 0,
+        padding: "10px 10px 6px 14px", flexShrink: 0,
       }}>
         <span style={{
-          fontSize: 11, fontWeight: 700, color: "var(--text-secondary)",
-          textTransform: "uppercase", letterSpacing: "0.08em",
-          display: "flex", alignItems: "center", gap: 4,
+          fontSize: 12, fontWeight: 600, color: "var(--text-primary)",
+          letterSpacing: "-0.01em",
         }}>
-          <StickyNote size={12} /> 便签
+          文件与便签
         </span>
-        <div style={{ display: "flex", gap: 2 }}>
+        <div style={{ display: "flex", gap: 2, position: "relative" }}>
           <PanelIconButton title="搜索便签" active={showSearch} onClick={() => setShowSearch(!showSearch)}>
-            <Search size={12} />
+            <Search size={13} />
           </PanelIconButton>
-          <PanelIconButton title="新建便签 (⌘N)" onClick={() => addTab()}>
-            <Plus size={13} />
-          </PanelIconButton>
+          <div style={{ position: "relative" }}>
+            <PanelIconButton
+              title="新建（下拉选择类型）"
+              onClick={() => setNewMenuOpen((v) => !v)}
+              active={newMenuOpen}
+            >
+              <Plus size={14} />
+            </PanelIconButton>
+            {newMenuOpen && (
+              <div
+                ref={newMenuRef}
+                style={{
+                  position: "absolute", top: "100%", right: 0, marginTop: 6, zIndex: 500,
+                  minWidth: 168, padding: 4,
+                  background: "var(--bg-elevated, var(--glass-bg-strong))",
+                  border: "1px solid var(--border-subtle, var(--border))",
+                  borderRadius: 8,
+                  boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.06)",
+                  animation: "porcelain-slide-up 160ms cubic-bezier(0.16, 1, 0.3, 1) both",
+                }}
+              >
+                {([
+                  ["空白便签", () => addTab()],
+                  [".http 请求（内存草稿）", () => addTab({ name: "未命名.http", language: "http", content: "### 示例请求\nGET https://httpbin.org/get\n" })],
+                  ["打开本地文件", () => { void openPicker(); }],
+                ] as const).map(([label, run]) => (
+                  <button
+                    key={label}
+                    onClick={() => { setNewMenuOpen(false); run(); }}
+                    style={{
+                      display: "block", width: "100%", textAlign: "left",
+                      padding: "6px 10px", fontSize: 12, borderRadius: 6,
+                      background: "transparent", border: "none", cursor: "pointer",
+                      color: "var(--text-primary)",
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-hover)")}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Search */}
-      {showSearch && (
-        <div style={{ padding: "4px 10px", flexShrink: 0 }}>
-          <PanelSearchInput value={filter} onChange={setFilter} placeholder="搜索便签..." />
+      {/* Filter：28px 高、圆角 6、⌘F 提示（即时过滤当前列表） */}
+      <div style={{ padding: "0 10px 6px", flexShrink: 0 }}>
+        <div style={{ position: "relative" }}>
+          <PanelSearchInput value={filter} onChange={setFilter} placeholder="过滤便签…" />
+          {!filter && (
+            <span
+              aria-hidden
+              style={{
+                position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)",
+                fontSize: 10, color: "var(--text-tertiary)",
+                border: "1px solid var(--border)", borderRadius: 4, padding: "1px 5px",
+                pointerEvents: "none",
+              }}
+            >
+              ⌘F
+            </span>
+          )}
         </div>
-      )}
+      </div>
 
       {/* List */}
       <div style={scrollContainerStyle} ref={listRef}>

@@ -160,7 +160,7 @@ export function SidebarRail() {
             tone={index % 2 === 0 ? "purple" : "cyan"}
             onSelect={() => openSidebarView(id)}
           >
-            <Icon size={18} strokeWidth={1.8} />
+            <Icon size={18} strokeWidth={1.5} />
           </RailIconButton>
         );
       })}
@@ -214,7 +214,7 @@ export function SidebarRail() {
           )
         }
       >
-        <Settings size={18} strokeWidth={1.8} />
+        <Settings size={18} strokeWidth={1.5} />
         {settingsRipple.layer}
       </button>
 
