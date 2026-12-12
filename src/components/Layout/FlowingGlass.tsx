@@ -314,14 +314,9 @@ function buildDynamicCss(spec: SkinBackdropSpec): string {
 
 export interface FlowingGlassProps {
   spec: SkinBackdropSpec;
-  /**
-   * 星云着色层模式（星夜流心皮肤叠加流光皮肤时用）：
-   * 不渲染不透明底渐变与暗角，只留光斑 / 彩环 / 装饰——铺在星空之下，只贡献颜色氛围。
-   */
-  transparentBase?: boolean;
 }
 
-export default function FlowingGlass({ spec, transparentBase = false }: FlowingGlassProps) {
+export default function FlowingGlass({ spec }: FlowingGlassProps) {
   // —— 换肤交叉过渡：spec 变化时旧背景 0.35s 淡出、新背景即时呈现，禁止瞬切 ——
   const [displaySpec, setDisplaySpec] = useState<SkinBackdropSpec>(spec);
   const [fadingOut, setFadingOut] = useState<SkinBackdropSpec | null>(null);
@@ -442,17 +437,15 @@ export default function FlowingGlass({ spec, transparentBase = false }: FlowingG
 
     return (
       <>
-        {/* 底渐变：左下 → 右上（着色层模式下不渲染，透出下方的星空宇宙渐变） */}
-        {!transparentBase && (
-          <div
-            data-part="base"
-            style={{
-              position: "absolute",
-              inset: 0,
-              background: `linear-gradient(45deg, ${s.baseColors[0]}, ${s.baseColors[1]})`,
-            }}
-          />
-        )}
+        {/* 底渐变：左下 → 右上 */}
+        <div
+          data-part="base"
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `linear-gradient(45deg, ${s.baseColors[0]}, ${s.baseColors[1]})`,
+          }}
+        />
         {/* field 遮罩容器：inField 光斑 + 彩环（边缘消融） */}
         {hasField && (
           <div data-part="field" style={{ position: "absolute", inset: 0, ...fieldMaskStyle }}>
@@ -499,7 +492,7 @@ export default function FlowingGlass({ spec, transparentBase = false }: FlowingG
           <Blob key={i} b={b} />
         ))}
         <Decoration spec={s} />
-        {vignette && !transparentBase && (
+        {vignette && (
           <div data-part="vignette" style={{ position: "absolute", inset: 0, background: vignette }} />
         )}
       </>
@@ -519,7 +512,7 @@ export default function FlowingGlass({ spec, transparentBase = false }: FlowingG
         zIndex: -1,
         pointerEvents: "none",
         overflow: "hidden",
-        background: transparentBase ? "transparent" : "var(--bg-primary)",
+        background: "var(--bg-primary)",
       }}
     >
       <style

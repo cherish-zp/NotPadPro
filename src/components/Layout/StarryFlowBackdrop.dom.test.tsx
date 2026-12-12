@@ -28,8 +28,8 @@ describe("StarryFlowBackdrop", () => {
     expect(gradient).toBeGreaterThan(0);
     expect(glow).toBeGreaterThan(gradient);
     expect(canvas).toBeGreaterThan(glow);
-    // 宇宙渐变的四个色标（午夜深蓝 → 深海蓝）
-    for (const stop of ["#0a0e27", "#101638", "#1a2350", "#2a3a6e"]) expect(html).toContain(stop);
+    // 宇宙渐变的四个色标（2.0：午夜深蓝 #0B1530 → 深海星空蓝）
+    for (const stop of ["#0B1530", "#101D3B", "#16244C", "#1E315F"]) expect(html).toContain(stop);
   });
 
   it("地平线光晕：18 秒呼吸；系统减弱动态效果时停用", () => {
@@ -47,15 +47,6 @@ describe("StarryFlowBackdrop", () => {
     const html = renderToStaticMarkup(<StarryFlowBackdrop animated={false} />);
     expect(rootTag(html)).toContain('data-animated="false"');
     expect(html).toMatch(/<canvas[^>]*data-animated="false"/);
-  });
-
-  it("baseOpacity：叠加流光星云层时压低宇宙渐变的不透明度（默认不透明）", () => {
-    const tinted = renderToStaticMarkup(<StarryFlowBackdrop baseOpacity={0.45} />);
-    const gradient = tinted.slice(tinted.indexOf('data-part="cosmos-gradient"'));
-    expect(gradient.slice(0, gradient.indexOf(">"))).toContain("opacity:0.45");
-    const solid = renderToStaticMarkup(<StarryFlowBackdrop />);
-    const plain = solid.slice(solid.indexOf('data-part="cosmos-gradient"'));
-    expect(plain.slice(0, plain.indexOf(">"))).not.toContain("opacity");
   });
 
   it("画布不创建任何逐帧 DOM：整层只有一个 canvas、两个装饰 div 与一段 style", () => {

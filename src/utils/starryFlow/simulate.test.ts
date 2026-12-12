@@ -487,7 +487,7 @@ describe("starryFlow/simulate —— 极光流心光带", () => {
   it("每条光带都有互不相同的变形周期（12–25s）与亮头传播周期（8–18s），相位错开", () => {
     const scene = createScene({ seed: 23, ...BASE });
     const rs = scene.ribbons;
-    expect(rs.length).toBe(4);
+    expect(rs.length).toBe(5);
     expect(new Set(rs.map((r) => r.period)).size).toBe(rs.length);
     expect(new Set(rs.map((r) => r.wavePeriod)).size).toBe(rs.length);
     expect(new Set(rs.map((r) => r.wavePhase)).size).toBe(rs.length);
@@ -573,6 +573,28 @@ describe("starryFlow/simulate —— 极光流心光带", () => {
         });
       }
     }
+  });
+
+  it("2.0 交错银河：光带轴向角交错（−33°…+9°）、部分亮头反向传播", () => {
+    const scene = createScene({ seed: 23, ...BASE });
+    const angles = scene.ribbons.map((r) => (r.angle / Math.PI) * 180);
+    expect(Math.min(...angles)).toBeLessThan(-25);
+    expect(Math.max(...angles)).toBeGreaterThan(0);
+    // 亮头方向至少有一条反向；反向的 wavePos 随时间递减（考虑 0–1 回绕）
+    const reversed = scene.ribbons.filter((r) => r.waveDir === -1);
+    expect(reversed.length).toBeGreaterThanOrEqual(1);
+    for (const r of reversed) {
+      const a = ribbonWavePos(r, 10);
+      const b = ribbonWavePos(r, 10.5);
+      const delta = (((b - a) % 1) + 1) % 1;
+      expect(delta).toBeGreaterThan(0.5); // 反向：0–1 环上走「负方向」
+    }
+    // 正向的照旧递增
+    const forward = scene.ribbons.find((r) => (r.waveDir ?? 1) === 1)!;
+    const a = ribbonWavePos(forward, 10);
+    const b = ribbonWavePos(forward, 10.5);
+    const delta = (((b - a) % 1) + 1) % 1;
+    expect(delta).toBeLessThan(0.5);
   });
 
   it("stepScene 推进像素控制点；亮头沿光带方向（左下 → 右上）传播", () => {

@@ -25,28 +25,28 @@
 
   /* ── 背景层阶：主背景午夜深蓝 / 次背景深海蓝，全部半透明以透出星空 ── */
   --bg-primary: transparent;
-  --bg-solid: #0a0e27; /* 不透明午夜蓝：只用于「强调色上的文字」等必须实色的位置 */
-  --bg-secondary: rgb(20 26 58 / 0.38);
-  --bg-tertiary: rgb(30 38 78 / 0.46);
-  --bg-surface: rgb(28 34 72 / 0.9);
+  --bg-solid: #0B1530; /* 午夜深蓝（2.0 主背景）：只用于「强调色上的文字」等必须实色的位置 */
+  --bg-secondary: rgb(18 30 62 / 0.42);
+  --bg-tertiary: rgb(26 40 80 / 0.48);
+  --bg-surface: rgb(24 37 76 / 0.92);
   --bg-hover: rgb(255 255 255 / 0.06);
   --bg-active: rgb(124 156 255 / 0.14);
 
-  /* ── 文字：浅灰白 / 灰蓝 ── */
-  --text-primary: #eef1f8;
-  --text-secondary: #b4bdd4;
-  --text-tertiary: #8892ad;
-  --text-disabled: #5a6380;
+  /* ── 文字：普通文字 #DCE7FA / 辅助文字 #8C9CBF（2.0） ── */
+  --text-primary: #dce7fa;
+  --text-secondary: #8c9cbf;
+  --text-tertiary: #5e7099;
+  --text-disabled: #47536f;
 
-  /* ── 强调色：冰蓝（光效 / 主交互）· 星河紫（主强调）· 极光青（辅助强调） ── */
-  --accent: #7c9cff;
-  --accent-hover: #9db4ff;
-  --accent-soft: rgb(124 156 255 / 0.18);
-  --accent-glow: 0 0 10px rgb(147 197 253 / 0.75);
+  /* ── 强调色：极光蓝（主交互）· 星河紫（流心色，只作点缀）· 冰蓝（光效） ── */
+  --accent: #6bbfff;
+  --accent-hover: #8fd2ff;
+  --accent-soft: rgb(107 191 255 / 0.18);
+  --accent-glow: 0 0 10px rgb(140 205 255 / 0.75);
   --accent-purple: #a78bfa;
-  --accent-cyan: #67e8f9;
+  --accent-cyan: #7cd9ff;
   --accent-gold: #f0b860;
-  --selection: rgb(139 148 255 / 0.28); /* 选区：蓝紫半透明 */
+  --selection: rgb(107 170 255 / 0.26); /* 选区：冰蓝半透明 */
 
   /* ── 状态色 ── */
   --success: #34d399;
@@ -56,18 +56,18 @@
   --pink: #ff6fa5;
   --teal: #22d3ee;
 
-  /* ── 边框：半透明蓝紫 ── */
-  --border: rgb(255 255 255 / 0.08);
-  --border-strong: rgb(255 255 255 / 0.14);
-  --divider: rgb(255 255 255 / 0.06);
+  /* ── 边框：低透明度蓝紫（分隔线退后，不把背景切成两个世界） ── */
+  --border: rgb(180 208 255 / 0.08);
+  --border-strong: rgb(180 208 255 / 0.14);
+  --divider: rgb(180 208 255 / 0.06);
 
   /* ── 玻璃 ── */
-  --glass-bg: rgb(13 16 38 / 0.58);
-  --glass-bg-strong: rgb(28 34 72 / 0.92);
-  --glass-bg-subtle: rgb(20 26 58 / 0.3);
+  --glass-bg: rgb(12 21 46 / 0.6);
+  --glass-bg-strong: rgb(24 37 76 / 0.93);
+  --glass-bg-subtle: rgb(16 26 56 / 0.32);
   --glass-blur: blur(12px) saturate(150%) brightness(1.05);
-  --glass-border: 0.5px solid rgb(170 190 255 / 0.16);
-  --glass-border-bottom: 0.5px solid rgb(170 190 255 / 0.1);
+  --glass-border: 0.5px solid rgb(170 205 255 / 0.16);
+  --glass-border-bottom: 0.5px solid rgb(170 205 255 / 0.1);
   --glass-inset-highlight: inset 0 1px 0 rgb(255 255 255 / 0.12);
 
   /* ── 阴影 ── */
@@ -84,7 +84,7 @@
 
   /* ── 编辑区 ── */
   --gutter-bg: transparent;
-  --active-line: rgb(139 160 255 / 0.07); /* 当前行：轻微蓝紫高亮 */
+  --active-line: rgb(120 170 255 / 0.07); /* 当前行：轻微蓝紫高亮 */
 
   /* ── 语法高亮：关键字淡紫 / 字符串青绿 / 数字淡蓝 / 注释灰蓝 / 普通文字浅灰白 ── */
   --hl-keyword: #c4b5fd;
@@ -96,7 +96,7 @@
   --hl-bool: #8ab4ff;
   --hl-definition: #93c5fd;
   --hl-string: #7cdcc8;
-  --hl-comment: #8494b8;
+  --hl-comment: #7e8fb4; /* 注释：灰蓝（辅助文字同族） */
   --hl-variable: #dfe4f2;
   --hl-tag: #f0a6c8;
   --hl-bracket: #9aa8c7;
@@ -111,24 +111,20 @@
   --hl-search-match-selected: rgb(240 184 96 / 0.5);
 
   /* ── 星夜流心动效语义令牌（背景渐变 / 光效 / 选中态 / 节奏统一出口） ── */
-  --sf-border: rgb(170 190 255 / 0.16);
-  --sf-glow-blue: rgb(124 156 255 / 0.6);
+  --sf-border: rgb(160 200 255 / 0.16);
+  --sf-glow-blue: rgb(107 191 255 / 0.6);
   --sf-glow-purple: rgb(167 139 250 / 0.55);
-  --sf-glow-cyan: rgb(103 232 249 / 0.55);
+  --sf-glow-cyan: rgb(124 217 255 / 0.55);
   --sf-selected-gradient: linear-gradient(
     100deg,
-    rgb(124 156 255 / 0.26) 0%,
-    rgb(167 139 250 / 0.24) 55%,
-    rgb(103 232 249 / 0.1) 100%
+    rgb(107 170 255 / 0.24) 0%,
+    rgb(167 139 250 / 0.18) 55%,
+    rgb(124 217 255 / 0.08) 100%
   );
-  /* 编辑区薄纱：文字区压暗保证可读，右侧留白逐渐透开——主编辑区低强度、外围高强度 */
-  --sf-veil: linear-gradient(
-    90deg,
-    rgb(8 12 34 / 0.66) 0%,
-    rgb(8 12 34 / 0.58) 52%,
-    rgb(8 12 34 / 0.3) 82%,
-    rgb(8 12 34 / 0.1) 100%
-  );
+  /* 统一暗化遮罩（2.0 核心改动）：所有面板共享同一张均匀的午夜蓝薄纱——
+     编辑区 / 文件列表 / 工具栏 / 顶栏 / 状态栏用同一个值，整窗亮度一致，
+     「左亮右暗」「两个世界」从此不存在。编辑区只允许极轻微的横向余量。 */
+  --sf-veil: rgb(9 18 42 / 0.52);
   --sf-dur-fast: 150ms;
   --sf-dur-base: 200ms;
   --sf-dur-switch: 240ms;
@@ -156,30 +152,29 @@ html.skin-starry-flow #root {
    二、面板
    ═══════════════════════════════════════════ */
 
-/* 透明面板（侧栏内容区）：不做毛玻璃，星空 / 流星原样可见；靠文字投影保证可读 */
-.skin-starry-flow .sf-clear {
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+/* 功能面板的统一覆盖层（2.0）：只负责「轻微压暗 + 文字可读」，不再制造另一套背景——
+   文件列表用这一张，与编辑区的 --sf-veil 同源同值，左右亮度天然一致 */
+.skin-starry-flow .sf-panel {
+  background: var(--sf-veil);
 }
 
 .skin-starry-flow .sf-text-shadow {
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
 }
 
-/* 最左侧工具栏：深蓝黑半透明玻璃 */
+/* 最左侧工具栏：与全窗同一张 veil + 毛玻璃（不再有独立的蓝紫渐变） */
 .skin-starry-flow .sf-rail {
-  background: linear-gradient(180deg, rgb(9 12 34 / 0.78) 0%, rgb(12 16 44 / 0.62) 100%);
+  background: var(--sf-veil);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   border-right: 0.5px solid var(--sf-border);
 }
 
-/* 顶栏：午夜蓝渐变 + 极轻微星云流动 */
+/* 顶栏：与全局背景同一张 veil + 极轻微星云流动（不再单独配色） */
 .skin-starry-flow .sf-titlebar {
   position: relative;
-  background: linear-gradient(180deg, rgb(13 16 38 / 0.84) 0%, rgb(16 21 50 / 0.62) 100%);
-  border-bottom: 0.5px solid rgb(170 190 255 / 0.12);
+  background: rgb(9 18 42 / 0.6);
+  border-bottom: 0.5px solid rgb(170 205 255 / 0.1);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
@@ -207,10 +202,10 @@ html.skin-starry-flow #root {
   }
 }
 
-/* 状态栏：深蓝半透明，底部收得更实一点 */
+/* 状态栏：与全局背景同一张 veil（不再单独配色） */
 .skin-starry-flow .sf-statusbar {
-  background: linear-gradient(180deg, rgb(14 19 48 / 0.6) 0%, rgb(10 14 36 / 0.76) 100%);
-  border-top: 0.5px solid rgb(170 190 255 / 0.1);
+  background: rgb(9 18 42 / 0.62);
+  border-top: 0.5px solid rgb(170 205 255 / 0.1);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   color: var(--text-secondary);
@@ -219,8 +214,8 @@ html.skin-starry-flow #root {
 
 /* 状态栏关键状态：青蓝微光 */
 .skin-starry-flow .sf-status-key {
-  color: #9fe8f5;
-  text-shadow: 0 0 8px rgb(103 232 249 / 0.45);
+  color: #a8e4ff;
+  text-shadow: 0 0 8px rgb(124 217 255 / 0.45);
   transition: color var(--sf-dur-base) var(--sf-ease), text-shadow var(--sf-dur-base) var(--sf-ease);
 }
 
@@ -228,7 +223,7 @@ html.skin-starry-flow #root {
 .skin-starry-flow .sf-sep {
   width: 1px;
   height: 12px;
-  background: linear-gradient(180deg, transparent, rgb(190 205 255 / 0.18), transparent);
+  background: linear-gradient(180deg, transparent, rgb(170 205 255 / 0.16), transparent);
 }
 
 /* 浮层卡片（弹窗 / 菜单 / 命令面板 / 查找栏）：深蓝玻璃 + 高光细边 + 深投影 */
@@ -382,9 +377,9 @@ html.skin-starry-flow #root {
 
 /* 实色强调按钮：蓝紫渐变 + 光晕 */
 .skin-starry-flow .sf-btn-accent {
-  background: linear-gradient(135deg, #7c9cff 0%, #a78bfa 100%);
+  background: linear-gradient(135deg, #6bbfff 0%, #a78bfa 100%);
   color: #fff;
-  box-shadow: 0 2px 10px rgb(124 156 255 / 0.3);
+  box-shadow: 0 2px 10px rgb(107 191 255 / 0.3);
   transition:
     filter var(--sf-dur-fast) var(--sf-ease),
     box-shadow var(--sf-dur-fast) var(--sf-ease),
@@ -393,7 +388,7 @@ html.skin-starry-flow #root {
 
 .skin-starry-flow .sf-btn-accent:hover {
   filter: brightness(1.08);
-  box-shadow: 0 4px 16px rgb(139 124 255 / 0.42);
+  box-shadow: 0 4px 16px rgb(107 156 255 / 0.42);
 }
 
 .skin-starry-flow .sf-btn-accent:active {
@@ -612,9 +607,9 @@ html.skin-starry-flow #root {
   width: 2px;
   height: 100%;
   border-radius: 9999px;
-  background: linear-gradient(180deg, rgb(124 156 255 / 0) 0%, rgb(124 156 255 / 0.35) 62%, #fff 78%, rgb(124 156 255 / 0) 92%);
-  box-shadow: 0 0 10px rgb(124 156 255 / 0.6);
-  opacity: 0.75;
+  background: linear-gradient(180deg, rgb(107 191 255 / 0) 0%, rgb(107 191 255 / 0.3) 62%, #fff 78%, rgb(107 191 255 / 0) 92%);
+  box-shadow: 0 0 8px rgb(107 191 255 / 0.4);
+  opacity: 0.6;
   animation: sf-streak-fall 4.5s linear infinite;
   animation-delay: var(--streak-delay, 0s);
   pointer-events: none;
@@ -679,7 +674,7 @@ html.skin-starry-flow #root {
   background: transparent;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  border-right: 0.5px solid rgb(170 190 255 / 0.08);
+  border-right: 0.5px solid rgb(170 205 255 / 0.08);
   color: var(--text-tertiary);
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
 }
@@ -692,7 +687,7 @@ html.skin-starry-flow #root {
 /* 当前行：轻微蓝紫高亮 + 左缘一道细光 */
 .skin-starry-flow .cm-editor .cm-activeLine {
   background: var(--active-line);
-  box-shadow: inset 2px 0 0 rgb(139 148 255 / 0.35);
+  box-shadow: inset 2px 0 0 rgb(107 170 255 / 0.3);
 }
 
 .skin-starry-flow .cm-editor .cm-activeLineGutter {
@@ -707,16 +702,16 @@ html.skin-starry-flow #root {
 }
 
 .skin-starry-flow .cm-editor .cm-matchingBracket {
-  background: rgb(167 139 250 / 0.22);
-  outline: 1px solid rgb(196 181 253 / 0.7);
+  background: rgb(167 139 250 / 0.18);
+  outline: 1px solid rgb(180 200 255 / 0.65);
 }
 
 /* 光标：冰蓝发光 + 轻微呼吸（CodeMirror 侧关闭闪烁，避免过度闪烁） */
 .skin-starry-flow .cm-editor .cm-cursor,
 .skin-starry-flow .cm-editor .cm-dropCursor {
-  border-left: 2px solid #a8ccff;
+  border-left: 2px solid #9fd4ff;
   border-radius: 1px;
-  box-shadow: 0 0 6px rgb(147 197 253 / 0.9), 0 0 14px rgb(124 156 255 / 0.55);
+  box-shadow: 0 0 6px rgb(140 205 255 / 0.9), 0 0 14px rgb(107 191 255 / 0.5);
   animation: sf-cursor-breathe 3.2s ease-in-out infinite;
 }
 
@@ -732,7 +727,7 @@ html.skin-starry-flow #root {
 
 /* 补全选中项：蓝紫渐变 */
 .skin-starry-flow .cm-tooltip-autocomplete > ul > li[aria-selected] {
-  background: linear-gradient(90deg, rgb(124 156 255 / 0.55), rgb(167 139 250 / 0.5));
+  background: linear-gradient(90deg, rgb(107 191 255 / 0.55), rgb(167 139 250 / 0.5));
   color: #fff;
 }
 
@@ -748,9 +743,9 @@ html.skin-starry-flow #root {
 /* 低性能档（canvas 引擎自动降级后由 MainLayout 挂上）：关闭全部毛玻璃，面板补实，保留星空 */
 .skin-starry-flow.sf-low-perf {
   --glass-blur: none;
-  --bg-surface: rgb(28 34 72 / 0.96);
-  --bg-secondary: rgb(20 26 58 / 0.7);
-  --sf-veil: rgb(8 12 34 / 0.84);
+  --bg-surface: rgb(24 37 76 / 0.97);
+  --bg-secondary: rgb(18 30 62 / 0.72);
+  --sf-veil: rgb(9 18 42 / 0.85);
 }
 
 .skin-starry-flow.sf-low-perf * {

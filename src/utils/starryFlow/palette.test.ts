@@ -12,13 +12,13 @@ import {
 } from "./index";
 
 describe("starryFlow/palette —— 星夜流心调色板", () => {
-  it("参考色解析正确（星河紫 / 极光青 / 冰蓝 / 蓝 / 淡紫）", () => {
+  it("参考色解析正确（星河紫 / 星河青 / 冰蓝 / 极光蓝 / 蓝紫 / 午夜深蓝）", () => {
     expect(hexToRgb("#a78bfa")).toEqual({ r: 167, g: 139, b: 250 });
-    expect(hexToRgb("#67e8f9")).toEqual({ r: 103, g: 232, b: 249 });
-    expect(hexToRgb("#93c5fd")).toEqual({ r: 147, g: 197, b: 253 });
-    expect(hexToRgb("#7c9cff")).toEqual({ r: 124, g: 156, b: 255 });
-    expect(hexToRgb("#c4b5fd")).toEqual({ r: 196, g: 181, b: 253 });
-    expect(hexToRgb("#0a0e27")).toEqual({ r: 10, g: 14, b: 39 });
+    expect(hexToRgb("#7cd9ff")).toEqual({ r: 124, g: 217, b: 255 });
+    expect(hexToRgb("#b7e4ff")).toEqual({ r: 183, g: 228, b: 255 });
+    expect(hexToRgb("#6bbfff")).toEqual({ r: 107, g: 191, b: 255 });
+    expect(hexToRgb("#96a9f5")).toEqual({ r: 150, g: 169, b: 245 });
+    expect(hexToRgb("#0B1530")).toEqual({ r: 11, g: 21, b: 48 });
   });
 
   it("三位简写与非法输入也能安全处理", () => {
@@ -28,13 +28,13 @@ describe("starryFlow/palette —— 星夜流心调色板", () => {
 
   it("光带调色板按参考色顺序排列", () => {
     expect(RIBBON_COLORS[RIBBON_COLOR.VIOLET]).toEqual({ r: 167, g: 139, b: 250 });
-    expect(RIBBON_COLORS[RIBBON_COLOR.CYAN]).toEqual({ r: 103, g: 232, b: 249 });
-    expect(RIBBON_COLORS[RIBBON_COLOR.ICE]).toEqual({ r: 147, g: 197, b: 253 });
-    expect(RIBBON_COLORS[RIBBON_COLOR.BLUE]).toEqual({ r: 124, g: 156, b: 255 });
-    expect(RIBBON_COLORS[RIBBON_COLOR.LILAC]).toEqual({ r: 196, g: 181, b: 253 });
+    expect(RIBBON_COLORS[RIBBON_COLOR.CYAN]).toEqual({ r: 124, g: 217, b: 255 });
+    expect(RIBBON_COLORS[RIBBON_COLOR.ICE]).toEqual({ r: 183, g: 228, b: 255 });
+    expect(RIBBON_COLORS[RIBBON_COLOR.BLUE]).toEqual({ r: 107, g: 191, b: 255 });
+    expect(RIBBON_COLORS[RIBBON_COLOR.LILAC]).toEqual({ r: 150, g: 169, b: 245 });
   });
 
-  it("星点调色板：白 / 冰蓝 / 淡蓝 / 淡紫 / 暖白", () => {
+  it("星点调色板：银白 / 冰蓝 / 淡蓝 / 浅蓝 / 银蓝（2.0 全冷色）", () => {
     expect(STAR_COLORS[STAR_COLOR.WHITE]).toEqual({ r: 255, g: 255, b: 255 });
     expect(STAR_COLORS.length).toBeGreaterThanOrEqual(4);
     for (const c of STAR_COLORS) {
@@ -76,10 +76,10 @@ describe("starryFlow/palette —— 星夜流心调色板", () => {
   });
 
   it("宇宙渐变包含指定的四个色标", () => {
-    expect(COSMOS_GRADIENT).toContain("#0a0e27");
-    expect(COSMOS_GRADIENT).toContain("#101638");
-    expect(COSMOS_GRADIENT).toContain("#1a2350");
-    expect(COSMOS_GRADIENT).toContain("#2a3a6e");
+    expect(COSMOS_GRADIENT).toContain("#0B1530");
+    expect(COSMOS_GRADIENT).toContain("#101D3B");
+    expect(COSMOS_GRADIENT).toContain("#16244C");
+    expect(COSMOS_GRADIENT).toContain("#1E315F");
     expect(COSMOS_GRADIENT.startsWith("linear-gradient(180deg")).toBe(true);
   });
 });

@@ -8,8 +8,8 @@ import StarryFlowCanvas from "./StarryFlowCanvas";
  * 层级（从底到顶）：宇宙渐变（不透明午夜蓝 → 深海蓝）→ 地平线光晕（18 秒呼吸）
  * → Canvas 星空（三层视差星 / 星河 / 星尘 / 流星 / 星光闪耀 / 极光流心光带 / 指针光晕）。
  *
- * baseOpacity < 1 时宇宙渐变半透明：用于 MainLayout 在其下方叠一层「流光星云着色层」
- * （9 种流光皮肤在星夜流心下只贡献颜色氛围，星空始终在最上面）。
+ * 星夜流心 2.0：整层就是窗口唯一的背景——一张连续的宇宙渐变 + 一块全窗 Canvas，
+ * 不再叠加任何流光着色层（一个窗口、一张连续的星空）。
  */
 
 /** 地平线光晕的关键帧；减弱动态效果时停用呼吸（画布侧由 animated=false 降为静态） */
@@ -30,15 +30,12 @@ export interface StarryFlowBackdropProps {
   quality?: QualityLevel;
   /** 自动降级通知 */
   onQualityChange?: (level: QualityLevel) => void;
-  /** 宇宙渐变层的不透明度：下方叠了流光星云层时压低，让星云色透上来 */
-  baseOpacity?: number;
 }
 
 export default function StarryFlowBackdrop({
   animated = true,
   quality,
   onQualityChange,
-  baseOpacity = 1,
 }: StarryFlowBackdropProps) {
   const glowStyle: CSSProperties = {
     position: "absolute",
@@ -49,7 +46,7 @@ export default function StarryFlowBackdrop({
     maxWidth: "1600px",
     height: "380px",
     background:
-      "radial-gradient(ellipse 42% 58% at 50% 100%, rgb(170 190 255 / 0.45) 0%, rgb(150 170 255 / 0.25) 30%, rgb(130 150 255 / 0.1) 55%, transparent 75%)",
+      "radial-gradient(ellipse 42% 58% at 50% 100%, rgb(140 195 255 / 0.42) 0%, rgb(120 175 255 / 0.24) 30%, rgb(100 155 255 / 0.1) 55%, transparent 75%)",
     filter: "blur(40px)",
     pointerEvents: "none",
     animation: animated ? "horizon-breath 18s ease-in-out infinite" : undefined,
@@ -70,16 +67,7 @@ export default function StarryFlowBackdrop({
       }}
     >
       <style>{KEYFRAME_STYLE}</style>
-      <div
-        data-part="cosmos-gradient"
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: COSMOS_GRADIENT,
-          // 默认不写 opacity：不透明渐变是窗口的实色底
-          ...(baseOpacity < 1 ? { opacity: baseOpacity } : {}),
-        }}
-      >
+      <div data-part="cosmos-gradient" style={{ position: "absolute", inset: 0, background: COSMOS_GRADIENT }}>
         <div className="starry-horizon-glow" data-part="horizon-glow" style={glowStyle} />
       </div>
       <StarryFlowCanvas animated={animated} quality={quality} onQualityChange={onQualityChange} />

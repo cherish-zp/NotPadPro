@@ -23,10 +23,10 @@ describe("starryFlow/quality —— 质量档位与数量/帧率/DPR 规则", ()
   });
 
   it("各等级基准数量（1200×800）", () => {
-    expect(QUALITY_SPECS.high).toMatchObject({ far: 70, mid: 40, near: 20, galaxy: 150, dust: 50, ribbons: 4 });
+    expect(QUALITY_SPECS.high).toMatchObject({ far: 70, mid: 40, near: 20, galaxy: 150, dust: 50, ribbons: 5 });
     expect(QUALITY_SPECS.medium).toMatchObject({ far: 48, mid: 28, near: 14, galaxy: 100, dust: 30, ribbons: 3 });
     expect(QUALITY_SPECS.low).toMatchObject({ far: 32, mid: 19, near: 9, galaxy: 60, dust: 16, ribbons: 3 });
-    expect(QUALITY_SPECS.static).toMatchObject({ far: 70, mid: 40, near: 20, galaxy: 150, dust: 50, ribbons: 4 });
+    expect(QUALITY_SPECS.static).toMatchObject({ far: 70, mid: 40, near: 20, galaxy: 150, dust: 50, ribbons: 5 });
   });
 
   it("帧率上限与 DPR 上限", () => {

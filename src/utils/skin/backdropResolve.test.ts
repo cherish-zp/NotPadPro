@@ -52,32 +52,22 @@ describe("resolveBackdropSkin（继承模式 / 随机 / 指定皮肤）", () => 
   });
 });
 
-describe("resolveBackdropLayers（背景层组合：星空层 + 流光星云层）", () => {
-  it("星夜流心皮肤：星空层始终渲染；backdropSkin=none 时不叠加流光（纯星夜流心）", () => {
+describe("resolveBackdropLayers（背景层组合：2.0 纯星空原则）", () => {
+  it("星夜流心皮肤 = 纯星空：无论 backdropSkin 选了什么（none / inherit / 具体皮肤），都不叠加流光层", () => {
+    for (const backdropSkin of ["none", "inherit", "meteor", "stardust"] as const) {
+      expect(
+        resolveBackdropLayers({ skin: "starryFlow", backdropSkin, inherited: "aurora" })
+      ).toEqual({ starry: true, flowing: null, tint: false });
+    }
+  });
+
+  it("星夜流心皮肤 + random：不消费随机数（背景与随机无关）", () => {
+    const rng = vi.fn(() => {
+      throw new Error("星夜流心不应掷随机");
+    });
     expect(
-      resolveBackdropLayers({ skin: "starryFlow", backdropSkin: "none", inherited: null })
+      resolveBackdropLayers({ skin: "starryFlow", backdropSkin: "random", inherited: null, rng })
     ).toEqual({ starry: true, flowing: null, tint: false });
-  });
-
-  it("星夜流心皮肤 + 指定流光（meteor）：星空照常显示，流光只作星云着色层叠加", () => {
-    expect(
-      resolveBackdropLayers({ skin: "starryFlow", backdropSkin: "meteor", inherited: "aurora" })
-    ).toEqual({ starry: true, flowing: "meteor", tint: true });
-  });
-
-  it("星夜流心皮肤 + inherit：跟随捕影皮肤作星云层（未安装回落 aurora）", () => {
-    expect(
-      resolveBackdropLayers({ skin: "starryFlow", backdropSkin: "inherit", inherited: null })
-    ).toEqual({ starry: true, flowing: "aurora", tint: true });
-    expect(
-      resolveBackdropLayers({ skin: "starryFlow", backdropSkin: "inherit", inherited: "wave" })
-    ).toEqual({ starry: true, flowing: "wave", tint: true });
-  });
-
-  it("星夜流心皮肤 + random：星云层按注入的 rng 随机解析", () => {
-    expect(
-      resolveBackdropLayers({ skin: "starryFlow", backdropSkin: "random", inherited: null, rng: () => 0.5 })
-    ).toEqual({ starry: true, flowing: "ribbon", tint: true });
   });
 
   it("默认 / 少女粉皮肤：不渲染星空层，流光背景独立呈现（保持原行为）", () => {
@@ -87,6 +77,9 @@ describe("resolveBackdropLayers（背景层组合：星空层 + 流光星云层�
     expect(
       resolveBackdropLayers({ skin: "pink", backdropSkin: "none", inherited: null })
     ).toEqual({ starry: false, flowing: null, tint: false });
+    expect(
+      resolveBackdropLayers({ skin: "default", backdropSkin: "inherit", inherited: null })
+    ).toEqual({ starry: false, flowing: "aurora", tint: false });
   });
 
   it("背景图优先：设了背景图后星空与流光都不渲染", () => {

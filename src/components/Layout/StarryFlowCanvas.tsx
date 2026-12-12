@@ -142,6 +142,11 @@ export default function StarryFlowCanvas({
       else startRef.current?.();
     };
     document.addEventListener("visibilitychange", onVisibility);
+    // 窗口失去焦点（切到别的应用但页面仍可见）同样暂停整条动画管线，聚焦后恢复
+    const onWindowBlur = () => stopRef.current?.();
+    const onWindowFocus = () => startRef.current?.();
+    window.addEventListener("blur", onWindowBlur);
+    window.addEventListener("focus", onWindowFocus);
 
     const onResize = (rect?: Size) => {
       const sc = sceneRef.current;
@@ -176,6 +181,8 @@ export default function StarryFlowCanvas({
       window.removeEventListener("blur", onLeave);
       document.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", onWindowBlur);
+      window.removeEventListener("focus", onWindowFocus);
       observer?.disconnect();
       if (onWindowResize) window.removeEventListener("resize", onWindowResize);
       startRef.current = null;

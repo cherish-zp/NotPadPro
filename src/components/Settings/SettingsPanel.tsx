@@ -156,7 +156,15 @@ export default function SettingsPanel() {
                   ))}
                 </div>
               </SettingRow>
-              <SettingRow label="流光背景（圣手捕影同款）">
+              {settings.skin === "starryFlow" ? (
+                <SettingRow label="流光背景">
+                  <span style={{ fontSize: 12, color: "var(--text-secondary)", maxWidth: 340, lineHeight: 1.6 }}>
+                    星夜流心 2.0 使用内置的全局动态星空——整窗一张连续的宇宙渐变 + 星空 / 星河 / 星尘 / 流星 / 极光丝带，
+                    不再叠加流光配色。流光背景适用于默认 / 少女粉皮肤，此处选择会被保留，切回去即生效。
+                  </span>
+                </SettingRow>
+              ) : (
+                <SettingRow label="流光背景（圣手捕影同款）">
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, maxWidth: 340 }}>
                   <button
                     onClick={() => settings.updateSetting("backdropSkin", "inherit")}
@@ -211,7 +219,8 @@ export default function SettingsPanel() {
                     </button>
                   ))}
                 </div>
-              </SettingRow>
+                </SettingRow>
+              )}
               <SettingRow label="背景图片">
                 <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
                   <button onClick={() => void handlePickBackground()} style={rowBtn}>选择图片</button>

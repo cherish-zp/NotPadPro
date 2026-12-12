@@ -433,7 +433,7 @@ describe("SidebarContent", () => {
     "border-right": "0.5px solid var(--border)",
   };
 
-  it("星夜：透明面板——挂 sf-clear sf-text-shadow，无内联毛玻璃；布局与右边框保留（与有无背景图无关）", () => {
+  it("星夜：统一暗化面板——挂 sf-panel sf-text-shadow（背景交给类，内联无底色），布局与右边框保留（与有无背景图无关）", () => {
     for (const backgroundImage of ["", "/Users/me/pic.jpg"]) {
       setSkin("starryFlow");
       act(() => {
@@ -441,8 +441,8 @@ describe("SidebarContent", () => {
       });
       mount(<SidebarContent />);
       const panel = host.firstElementChild as HTMLElement;
-      expect(classesOf(panel).sort()).toEqual(["sf-clear", "sf-text-shadow"]);
-      expect(rawStyle(panel)).toEqual({ ...LAYOUT, background: "transparent" });
+      expect(classesOf(panel).sort()).toEqual(["sf-panel", "sf-text-shadow"]);
+      expect(rawStyle(panel)).toEqual(LAYOUT);
     }
   });
 
@@ -491,7 +491,7 @@ describe("Sidebar · 与样式表的契约", () => {
     const skinCss = readFileSync(new NodeURL("../../skins/starryFlow.css", import.meta.url), "utf8");
     const emitted = [...railClasses, ...contentClasses].sort();
     expect(emitted).toEqual(
-      expect.arrayContaining(["sf-rail", "sf-icon-btn", "sf-active", "sf-indicator", "sf-streak", "sf-ripple", "sf-clear", "sf-text-shadow"])
+      expect.arrayContaining(["sf-rail", "sf-icon-btn", "sf-active", "sf-indicator", "sf-streak", "sf-ripple", "sf-panel", "sf-text-shadow"])
     );
     for (const cls of emitted) {
       expect(skinCss, `${cls} 未在样式表中定义`).toMatch(new RegExp(`\\.skin-starry-flow \\.${cls}(?![\\w-])`));

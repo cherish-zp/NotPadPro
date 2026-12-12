@@ -214,23 +214,30 @@ interface RibbonLayout {
   period: number;
   /** 亮头传播周期（秒，8–18） */
   wavePeriod: number;
+  /** 亮头传播方向：1 = 左下→右上，-1 = 反向 */
+  waveDir: 1 | -1;
+  /** 光带自身的轴向角（度）：2.0 交错银河——不再全部平行于星河轴 */
+  angleDeg: number;
   /** 基准高度（v 的正向 = 法线方向，屏幕上偏右下；负值偏上） */
   vBase: number;
   /** 沿带的 S 形弯曲幅度 */
   curve: number;
   baseSigma: number;
   alpha: number;
-  /** 相对星河轴的额外倾角（度） */
-  tilt: number;
   colors: [number, number, number];
 }
 
-/** 4 条光带的构图：上 / 下 / 中（宽而淡）/ 底，各自不同的变形与亮头周期 */
+/**
+ * 5 条极光丝带的构图（星夜流心 2.0）：
+ * 角度从 −33° 到 +9° 交错（亮头有顺流有逆流）、宽度从细丝 15 到宽幕 62、
+ * 变形周期 / 亮头周期 / 亮头方向各自独立——像几条不同流向的银河在夜空里交织。
+ */
 const RIBBON_LAYOUTS: readonly RibbonLayout[] = [
-  { period: 19, wavePeriod: 10.5, vBase: -0.56, curve: 0.07, baseSigma: 30, alpha: 0.85, tilt: 3, colors: [RIBBON_COLOR.ICE, RIBBON_COLOR.VIOLET, RIBBON_COLOR.BLUE] },
-  { period: 23, wavePeriod: 15.5, vBase: 0.4, curve: -0.06, baseSigma: 24, alpha: 0.75, tilt: -5, colors: [RIBBON_COLOR.BLUE, RIBBON_COLOR.CYAN, RIBBON_COLOR.VIOLET] },
-  { period: 14, wavePeriod: 8.6, vBase: -0.1, curve: 0.1, baseSigma: 64, alpha: 0.42, tilt: 0, colors: [RIBBON_COLOR.VIOLET, RIBBON_COLOR.BLUE, RIBBON_COLOR.LILAC] },
-  { period: 17, wavePeriod: 13, vBase: 0.8, curve: -0.05, baseSigma: 20, alpha: 0.7, tilt: 6, colors: [RIBBON_COLOR.CYAN, RIBBON_COLOR.ICE, RIBBON_COLOR.VIOLET] },
+  { period: 16, wavePeriod: 9.5, waveDir: -1, angleDeg: -33, vBase: -0.5, curve: 0.09, baseSigma: 18, alpha: 0.8, colors: [RIBBON_COLOR.ICE, RIBBON_COLOR.BLUE, RIBBON_COLOR.VIOLET] },
+  { period: 22, wavePeriod: 14.5, waveDir: 1, angleDeg: -21, vBase: 0.38, curve: -0.07, baseSigma: 30, alpha: 0.7, colors: [RIBBON_COLOR.BLUE, RIBBON_COLOR.CYAN, RIBBON_COLOR.VIOLET] },
+  { period: 14, wavePeriod: 8.6, waveDir: 1, angleDeg: -14, vBase: -0.08, curve: 0.11, baseSigma: 62, alpha: 0.4, colors: [RIBBON_COLOR.VIOLET, RIBBON_COLOR.BLUE, RIBBON_COLOR.LILAC] },
+  { period: 18.5, wavePeriod: 12.5, waveDir: -1, angleDeg: -5, vBase: 0.6, curve: -0.06, baseSigma: 24, alpha: 0.72, colors: [RIBBON_COLOR.CYAN, RIBBON_COLOR.ICE, RIBBON_COLOR.VIOLET] },
+  { period: 20, wavePeriod: 16, waveDir: 1, angleDeg: 9, vBase: -0.72, curve: 0.05, baseSigma: 15, alpha: 0.8, colors: [RIBBON_COLOR.ICE, RIBBON_COLOR.VIOLET, RIBBON_COLOR.BLUE] },
 ];
 
 /** 控制点沿轴的基准位置：两端伸出画面之外，光带贯穿全窗 */
@@ -278,8 +285,10 @@ function makeRibbon(index: number, rng: Rng, layout: RibbonLayout, width: number
     index,
     period: layout.period,
     wavePeriod: layout.wavePeriod,
-    wavePhase: fract(index * 0.618 + rng.next() * 0.2),
-    angle: (GALAXY_ANGLE_DEG + layout.tilt) * DEG,
+    // 相位基数等距（间隔 0.211）+ 小抖动：任意两条错开至少 0.16，永不同步
+    wavePhase: fract(0.13 + index * 0.211 + rng.next() * 0.05),
+    waveDir: layout.waveDir,
+    angle: layout.angleDeg * DEG,
     cx: 0,
     cy: 0,
     proj: 1,

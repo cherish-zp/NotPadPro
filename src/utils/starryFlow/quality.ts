@@ -40,12 +40,12 @@ export interface QualitySpec {
 }
 
 export const QUALITY_SPECS: Record<QualityLevel, QualitySpec> = {
-  high: { far: 70, mid: 40, near: 20, galaxy: 150, dust: 50, ribbons: 4, fpsCap: 30, dprCap: 2, detail: 3 },
+  high: { far: 70, mid: 40, near: 20, galaxy: 150, dust: 50, ribbons: 5, fpsCap: 30, dprCap: 2, detail: 3 },
   // medium / low 按 70:40:20 的比例取整后微调，使三层之和恰为总数
   medium: { far: 48, mid: 28, near: 14, galaxy: 100, dust: 30, ribbons: 3, fpsCap: 24, dprCap: 1.5, detail: 2 },
   low: { far: 32, mid: 19, near: 9, galaxy: 60, dust: 16, ribbons: 3, fpsCap: 18, dprCap: 1, detail: 1 },
   // static 数量同 high：只渲染一帧，没有逐帧开销，可以给足细节
-  static: { far: 70, mid: 40, near: 20, galaxy: 150, dust: 50, ribbons: 4, fpsCap: 0, dprCap: 2, detail: 3 },
+  static: { far: 70, mid: 40, near: 20, galaxy: 150, dust: 50, ribbons: 5, fpsCap: 0, dprCap: 2, detail: 3 },
 };
 
 function isQuality(value: unknown): value is QualityLevel {

@@ -226,6 +226,26 @@ describe("StarryFlowCanvas · 帧循环", () => {
 });
 
 describe("StarryFlowCanvas · 暂停与清理", () => {
+  it("窗口失焦（blur）暂停循环，聚焦（focus）恢复——失焦降低动画开销", () => {
+    vi.stubGlobal("devicePixelRatio", 1);
+    mount({ width: 800, height: 600 });
+    runFrames(3);
+    expect(queue.length).toBe(1);
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    expect(queue).toHaveLength(0);
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(queue.length).toBe(1);
+    // 卸载后 blur 不再触碰循环
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    expect(queue).toHaveLength(0);
+  });
+
   it("document.hidden 时暂停循环，恢复可见后继续", () => {
     vi.stubGlobal("devicePixelRatio", 1);
     mount({ width: 800, height: 600 });

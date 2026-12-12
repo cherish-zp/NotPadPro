@@ -54,18 +54,18 @@ const skin = skinDoc.blockOf(".skin-starry-flow");
 const token = (name: string) => skinDoc.token(skin, name);
 
 describe("星夜流心 · 统一颜色变量", () => {
-  it("主背景午夜深蓝 / 次背景深海蓝 / 文字浅灰白 + 灰蓝", () => {
-    expect(token("--bg-solid")).toMatch(/#0a0e27/i);
-    expect(token("--text-primary")).toBe("#eef1f8");
-    expect(token("--text-secondary")).toBe("#b4bdd4");
-    expect(token("--text-tertiary")).toBe("#8892ad");
+  it("主背景午夜深蓝 #0B1530 / 文字 #DCE7FA + 辅助 #8C9CBF（2.0）", () => {
+    expect(token("--bg-solid")).toMatch(/#0B1530/i);
+    expect(token("--text-primary")).toBe("#dce7fa");
+    expect(token("--text-secondary")).toBe("#8c9cbf");
+    expect(token("--text-tertiary")).toBe("#5e7099");
   });
 
-  it("主强调星河紫 / 辅助强调极光青 / 光效冰蓝 / 边框半透明蓝紫", () => {
+  it("主强调极光蓝 / 流心色星河紫 / 辅助星河青 / 边框低透明度蓝紫（2.0）", () => {
     expect(token("--accent-purple")).toBe("#a78bfa");
-    expect(token("--accent-cyan")).toBe("#67e8f9");
-    expect(token("--accent")).toBe("#7c9cff");
-    expect(token("--sf-border")).toMatch(/rgb\(170 190 255/i);
+    expect(token("--accent-cyan")).toBe("#7cd9ff");
+    expect(token("--accent")).toBe("#6bbfff");
+    expect(token("--sf-border")).toMatch(/rgb\(160 200 255/i);
   });
 
   it("面板令牌全部半透明（让星空从面板后面透出）", () => {
@@ -78,11 +78,11 @@ describe("星夜流心 · 统一颜色变量", () => {
 });
 
 describe("星夜流心 · 语法高亮令牌", () => {
-  it("关键字淡紫 / 字符串青绿 / 数字淡蓝 / 注释灰蓝 / 普通文字浅灰白", () => {
+  it("关键字淡紫 / 字符串青绿 / 数字淡蓝 / 注释灰蓝（辅助文字同族）/ 普通文字浅灰白", () => {
     expect(token("--hl-keyword")).toBe("#c4b5fd");
     expect(token("--hl-string")).toBe("#7cdcc8");
     expect(token("--hl-number")).toBe("#8ab4ff");
-    expect(token("--hl-comment")).toBe("#8494b8");
+    expect(token("--hl-comment")).toBe("#7e8fb4");
     expect(token("--hl-variable")).toBe("#dfe4f2");
   });
 
@@ -157,6 +157,27 @@ describe("星夜流心 · 流心竖条（1:1 圣手运河 resizer-streak）", ()
     expect(after).toMatch(/#fff 78%/);
     expect(after).toMatch(/62%/);
     expect(skinDoc.blockOf(".skin-starry-flow .sf-streak::before")).toContain("content");
+  });
+});
+
+describe("星夜流心 2.0 · 全局背景统一", () => {
+  it("统一暗化遮罩是均匀色（不是渐变）：所有面板共享同一张 veil，整窗亮度一致", () => {
+    const veil = token("--sf-veil");
+    expect(veil).toMatch(/^rgb\(9 18 42 \/ 0\.52\)$/);
+    // 工具栏 / 内容面板 / 顶栏 / 状态栏全部引用同一令牌或同一色值
+    expect(skinDoc.blockOf(".skin-starry-flow .sf-rail")).toContain("background: var(--sf-veil)");
+    expect(skinDoc.blockOf(".skin-starry-flow .sf-panel")).toContain("background: var(--sf-veil)");
+    expect(skinDoc.blockOf(".skin-starry-flow .sf-titlebar")).toContain("rgb(9 18 42 / 0.6)");
+    expect(skinDoc.blockOf(".skin-starry-flow .sf-statusbar")).toContain("rgb(9 18 42 / 0.62)");
+  });
+
+  it("已移除流光着色层的痕迹：无 baseOpacity / transparentBase 残留组件引用", () => {
+    const main = readFileSync(new URL("./components/Layout/MainLayout.tsx", import.meta.url), "utf8");
+    expect(main).not.toContain("transparentBase");
+    expect(main).not.toContain("baseOpacity");
+    expect(main).not.toContain("TINT_BASE_OPACITY");
+    const backdrop = readFileSync(new URL("./components/Layout/StarryFlowBackdrop.tsx", import.meta.url), "utf8");
+    expect(backdrop).not.toContain("baseOpacity");
   });
 });
 

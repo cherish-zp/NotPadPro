@@ -59,9 +59,9 @@ export function flashEnvelope(p: number): number {
   return rise * (1 - smoothstep(FLASH_PEAK, 1, p));
 }
 
-/** 亮头当前在光带上的位置（0–1 循环）；每 wavePeriod 秒走完一趟 */
+/** 亮头当前在光带上的位置（0–1 循环）；每 wavePeriod 秒走完一趟，方向由 waveDir 决定 */
 export function ribbonWavePos(r: Ribbon, t: number): number {
-  return fract(r.wavePhase + t / r.wavePeriod);
+  return fract(r.wavePhase + (r.waveDir ?? 1) * (t / r.wavePeriod));
 }
 
 /**

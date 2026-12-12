@@ -28,11 +28,11 @@ const SOFT_SCALE = 0.3;
  * 合成增益：光带在缓冲里按高透明度精度绘制（低透明度在 8 位缓冲里只剩十几级，会出色阶层梯），
  * 最终强度留到「贴回主画布」这一步统一压暗。柔体与亮头分开合成——亮头要比柔体亮得多。
  */
-const SOFT_BODY_GAIN = 0.6;
-const SOFT_PULSE_GAIN = 0.9;
+const SOFT_BODY_GAIN = 0.45;
+const SOFT_PULSE_GAIN = 0.72;
 /** 直接绘制（拿不到缓冲）时的等效增益 */
-const DIRECT_BODY_GAIN = 0.6;
-const DIRECT_PULSE_GAIN = 0.9;
+const DIRECT_BODY_GAIN = 0.45;
+const DIRECT_PULSE_GAIN = 0.72;
 /** 亮头（沿光带传播的光脉冲）覆盖的归一化区间与半宽 */
 const PULSE_SPAN_MIN = -1.3;
 const PULSE_SPAN_MAX = 1.3;
@@ -210,14 +210,14 @@ function drawRibbonPulses(ctx: CanvasRenderingContext2D, r: Ribbon, gain: number
  * （单遍粗描边在宽光带上会成一根边缘生硬的矩形条）。
  */
 const PULSE_PASSES: readonly (readonly [number, number])[] = [
-  [2.1, 0.04],
-  [1.6, 0.07],
-  [1.15, 0.12],
-  [0.72, 0.2],
-  [0.34, 0.5],
+  [2.1, 0.03],
+  [1.6, 0.055],
+  [1.15, 0.095],
+  [0.72, 0.16],
+  [0.34, 0.4],
 ];
 /** 亮头的横向宽度上限（px）：与光带宽度解耦——很宽的淡光带上，亮头仍是一个紧凑的光团 */
-const PULSE_MAX_SIGMA = 28;
+const PULSE_MAX_SIGMA = 22;
 
 /** 副丝用色：光带颜色向白色偏 45%（丝绸的高光线更亮更白），按颜色索引缓存 */
 const filamentColorCache: (string | undefined)[] = [];
@@ -247,12 +247,12 @@ function drawRibbonFilament(ctx: CanvasRenderingContext2D, r: Ribbon, t: number)
   ctx.strokeStyle = grad;
   ctx.lineCap = "round";
   // 丝线周围一层极淡的晕，让它像浮在光带上
-  ctx.globalAlpha = Math.max(0.01, clamp01(r.alpha * breath * 0.1));
+  ctx.globalAlpha = Math.max(0.01, clamp01(r.alpha * breath * 0.08));
   ctx.lineWidth = Math.max(2, finiteOr(r.sigma, 20) * 0.3);
   ctx.beginPath();
   traceSpline(ctx, pts);
   ctx.stroke();
-  ctx.globalAlpha = Math.max(0.01, clamp01(r.alpha * breath * 0.55));
+  ctx.globalAlpha = Math.max(0.01, clamp01(r.alpha * breath * 0.42));
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   traceSpline(ctx, pts);
@@ -383,7 +383,7 @@ function drawPointerGlow(ctx: CanvasRenderingContext2D, scene: StarScene): void 
   const radius = 190 * (0.55 + 0.45 * strength);
   const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
   grad.addColorStop(0, starColor(STAR_COLOR.ICE, 0.26 * strength));
-  grad.addColorStop(0.42, starColor(STAR_COLOR.LAVENDER, 0.12 * strength));
+  grad.addColorStop(0.42, ribbonColor(RIBBON_COLOR.LILAC, 0.12 * strength));
   grad.addColorStop(1, starColor(STAR_COLOR.ICE, 0));
   ctx.fillStyle = grad;
   ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);

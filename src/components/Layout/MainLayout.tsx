@@ -30,11 +30,6 @@ const SettingsPanel = lazy(() => import("@/components/Settings/SettingsPanel"));
 
 /** 大文件阈值：活动标签内容超过 500KB 时背景动画降级为静态，保证编辑流畅 */
 const BIG_FILE_LIMIT = 500_000;
-/**
- * 星夜流心下叠加「流光星云着色层」时，宇宙渐变层压到的不透明度：
- * 流光皮肤铺在星空之下，只透出光斑的颜色氛围，星空 / 流星 / 极光始终在最上面。
- */
-const TINT_BASE_OPACITY = 0.45;
 /** 切换文件时编辑区的过渡时长（ms），与样式表里的 --sf-dur-switch 一致 */
 const SWITCH_DURATION = 240;
 
@@ -62,7 +57,7 @@ export default function MainLayout() {
   const reducedMotion = useReducedMotion();
   const animated = !reducedMotion && !bigFile;
 
-  // 背景层组合：背景图 > 星夜流心星空层（皮肤是星夜流心时恒显）+ 可选的流光星云着色层。
+  // 背景层组合（2.0）：背景图 > 星夜流心纯星空（皮肤是 starryFlow 时恒显，不再叠流光着色层）。
   // resolveBackdropLayers 对 "random" 会掷一次随机，放在 useMemo 里只在取值变化时重算。
   const [inherited, setInherited] = useState<InheritedSkin | null>(getCachedInheritedSkin());
   const layers = useMemo(
@@ -178,21 +173,14 @@ export default function MainLayout() {
     <div style={{ display: "flex", flexDirection: "column", width: "100vw", height: "100vh", overflow: "hidden", background: "transparent" }}>
       {/* 背景层（fixed 全屏、负 z-index，位于内容之下），按优先级从后到前：
           ① 背景图 → 直接铺图；
-          ② 星夜流心皮肤：星空层恒显（Canvas：星空 / 星河 / 星尘 / 流星 / 极光流心），
-             选了流光皮肤时在其下方再铺一层「星云着色层」，宇宙渐变压到 45% 让星云色透上来；
+          ② 星夜流心皮肤：纯星空（一张宇宙渐变 + 一块全窗 Canvas 连续渲染），
+             不再叠加流光着色层——「一个窗口、一张连续的星空」；
           ③ 其它皮肤：流光背景独立呈现；没选则回落纯色 / 粉色渐变 */}
       {hasImage && (
         <BackgroundLayer url={backgroundToCssUrl(backgroundImage)} dim={backgroundDim} blur={backgroundBlur} />
       )}
-      {!hasImage && layers.starry && layers.tint && layers.flowing && (
-        <FlowingGlass spec={SKIN_SPECS[layers.flowing]} transparentBase />
-      )}
       {!hasImage && layers.starry && (
-        <StarryFlowBackdrop
-          animated={animated}
-          baseOpacity={layers.tint ? TINT_BASE_OPACITY : 1}
-          onQualityChange={handleQualityChange}
-        />
+        <StarryFlowBackdrop animated={animated} onQualityChange={handleQualityChange} />
       )}
       {!hasImage && !layers.starry && layers.flowing && <FlowingGlass spec={SKIN_SPECS[layers.flowing]} />}
       {!hasImage && !layers.starry && !layers.flowing && (

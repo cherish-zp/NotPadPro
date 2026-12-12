@@ -43,10 +43,10 @@ const BASE = { width: 1200, height: 800 };
 describe("starryFlow/scene —— createScene 场景构建", () => {
   it("各质量等级数量正确（1200×800 基准面积）", () => {
     const expected: Record<QualityLevel, [number, number, number, number]> = {
-      high: [130, 150, 50, 4],
+      high: [130, 150, 50, 5],
       medium: [90, 100, 30, 3],
       low: [60, 60, 16, 3],
-      static: [130, 150, 50, 4],
+      static: [130, 150, 50, 5],
     };
     for (const q of ["high", "medium", "low", "static"] as QualityLevel[]) {
       const scene = createScene({ seed: 11, ...BASE, quality: q });
@@ -181,13 +181,13 @@ describe("starryFlow/scene —— createScene 场景构建", () => {
     expect(small.stars.length).toBe(65);
     expect(small.galaxy.length).toBe(75);
     expect(small.dust.length).toBe(25);
-    expect(small.ribbons.length).toBe(4);
+    expect(small.ribbons.length).toBe(5);
 
     const big = createScene({ seed: 2, width: 2400, height: 1600 });
     expect(big.stars.length).toBe(208);
     expect(big.galaxy.length).toBe(240);
     expect(big.dust.length).toBe(80);
-    expect(big.ribbons.length).toBe(4);
+    expect(big.ribbons.length).toBe(5);
 
     // 1.5 倍基准面积（1800×800）→ 未触顶，按 ×1.5 缩放
     const mid = createScene({ seed: 2, width: 1800, height: 800 });

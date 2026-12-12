@@ -680,7 +680,7 @@ describe("约束 2：「强调色底上的文字」必须是实色", () => {
   it("--bg-solid 只定义在星夜流心作用下：其它皮肤下回退到原来的值，计算值不变", () => {
     const skinCss = read("../../skins/starryFlow.css");
     const skinBlock = skinCss.slice(skinCss.indexOf(".skin-starry-flow {"), skinCss.indexOf("}", skinCss.indexOf(".skin-starry-flow {")));
-    expect(skinBlock).toMatch(/--bg-solid:\s*#0a0e27/i);
+    expect(skinBlock).toMatch(/--bg-solid:\s*#0B1530/i);
     // 默认 / 深色 / 少女粉的令牌表里没有 --bg-solid
     const indexCss = read("../../index.css");
     expect(indexCss).not.toContain("--bg-solid:");

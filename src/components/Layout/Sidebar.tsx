@@ -240,7 +240,7 @@ export function SidebarRail() {
   );
 }
 
-/** 水晶侧边栏内容面板（星夜流心皮肤换成透明面板：星空 / 流星 / 极光原样可见） */
+/** 水晶侧边栏内容面板（星夜流心：sf-panel = 与编辑区同源的统一暗化层，整窗亮度一致） */
 export function SidebarContent() {
   const panel = resolvePanelView(useEditorStore((s) => s.activeSidebarView));
   const hasImage = !!useSettingsStore((s) => s.backgroundImage);
@@ -248,15 +248,16 @@ export function SidebarContent() {
 
   return (
     <div
-      className={starry ? "sf-clear sf-text-shadow" : undefined}
+      className={starry ? "sf-panel sf-text-shadow" : undefined}
       style={{
         flex: 1,
         overflow: "hidden",
         display: "flex",
         flexDirection: "column",
         minWidth: 0,
-        // 星夜：透明面板、不做毛玻璃（.sf-clear），文字靠 .sf-text-shadow 保证可读
-        background: starry ? "transparent" : hasImage ? "var(--glass-bg)" : "var(--bg-primary)",
+        // 星夜：统一覆盖层（.sf-panel = var(--sf-veil)，与编辑区同值），
+        // 底色交给类，文字靠 .sf-text-shadow 保证可读——面板不再自带另一套颜色
+        background: starry ? undefined : hasImage ? "var(--glass-bg)" : "var(--bg-primary)",
         WebkitBackdropFilter: !starry && hasImage ? "var(--glass-blur)" : undefined,
         backdropFilter: !starry && hasImage ? "var(--glass-blur)" : undefined,
         borderRight: "0.5px solid var(--border)",

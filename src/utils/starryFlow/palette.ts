@@ -35,53 +35,54 @@ function rgb(r: number, g: number, b: number): RGB {
 
 /** 星点调色板索引 */
 export const STAR_COLOR = {
-  /** 纯白 */
+  /** 银白 */
   WHITE: 0,
-  /** 冰蓝 #93c5fd */
+  /** 冰蓝 #B7E4FF */
   ICE: 1,
-  /** 淡蓝 #cfe0ff */
+  /** 淡蓝 #CFE4FF */
   LIGHT_BLUE: 2,
-  /** 淡紫 #c4b5fd */
-  LAVENDER: 3,
-  /** 暖白（点缀，让星场不那么「电子」） */
-  WARM: 4,
+  /** 浅蓝 #A9C9FF */
+  PALE: 3,
+  /** 银蓝（微光点缀） */
+  SILVER: 4,
 } as const;
 
-/** 星点颜色：以白色、冰蓝、淡蓝、淡紫为主 */
+/** 星点颜色：银白与淡蓝为主（星夜流心 2.0：整个星场偏冷、去暖色） */
 export const STAR_COLORS: readonly RGB[] = [
-  rgb(255, 255, 255), // WHITE
-  rgb(147, 197, 253), // ICE   #93c5fd
-  rgb(207, 224, 255), // LIGHT_BLUE #cfe0ff
-  rgb(196, 181, 253), // LAVENDER  #c4b5fd
-  rgb(255, 241, 224), // WARM
+  rgb(255, 255, 255), // WHITE 银白
+  rgb(183, 228, 255), // ICE   #B7E4FF 冰蓝
+  rgb(207, 228, 255), // LIGHT_BLUE #CFE4FF 淡蓝
+  rgb(169, 201, 255), // PALE  #A9C9FF 浅蓝
+  rgb(232, 241, 255), // SILVER #E8F1FF 银蓝
 ];
 
 /** 光带调色板索引 */
 export const RIBBON_COLOR = {
-  /** 星河紫 #a78bfa */
+  /** 星河紫 #A78BFA（流心色） */
   VIOLET: 0,
-  /** 极光青 #67e8f9 */
+  /** 星河青 #7CD9FF */
   CYAN: 1,
-  /** 冰蓝 #93c5fd */
+  /** 冰蓝 #B7E4FF */
   ICE: 2,
-  /** 蓝 #7c9cff */
+  /** 极光蓝 #6BBFFF */
   BLUE: 3,
-  /** 淡紫 #c4b5fd */
+  /** 蓝紫 #96A9F5 */
   LILAC: 4,
 } as const;
 
-/** 光带参考色：星河紫 / 极光青 / 冰蓝 / 蓝 / 淡紫 */
+/** 光带参考色：星河紫（流心）/ 星河青 / 冰蓝 / 极光蓝 / 蓝紫 */
 export const RIBBON_COLORS: readonly RGB[] = [
-  rgb(167, 139, 250), // VIOLET #a78bfa
-  rgb(103, 232, 249), // CYAN   #67e8f9
-  rgb(147, 197, 253), // ICE    #93c5fd
-  rgb(124, 156, 255), // BLUE   #7c9cff
-  rgb(196, 181, 253), // LILAC  #c4b5fd
+  rgb(167, 139, 250), // VIOLET #A78BFA
+  rgb(124, 217, 255), // CYAN   #7CD9FF
+  rgb(183, 228, 255), // ICE    #B7E4FF
+  rgb(107, 191, 255), // BLUE   #6BBFFF
+  rgb(150, 169, 245), // LILAC  #96A9F5
 ];
 
-/** 宇宙渐变（画布下方由 DOM 层提供；此处导出供背景组件与测试共用同一份字面量） */
+/** 宇宙渐变（画布下方由 DOM 层提供；此处导出供背景组件与测试共用同一份字面量）。
+ *  星夜流心 2.0：午夜深蓝 #0B1530 → 深海星空蓝，整窗一张连续底色。 */
 export const COSMOS_GRADIENT =
-  "linear-gradient(180deg, #0a0e27 0%, #101638 35%, #1a2350 65%, #2a3a6e 100%)";
+  "linear-gradient(180deg, #0B1530 0%, #101D3B 35%, #16244C 65%, #1E315F 100%)";
 
 /** 透明度保留 3 位小数：既够细腻，又避免 "0.30000000000000004" 这类长字符串 */
 function formatAlpha(a: number): string {

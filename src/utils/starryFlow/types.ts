@@ -225,6 +225,8 @@ export interface RibbonPoint {
 
 /** 一条极光流心光带（主丝 + 副丝两层，共享同一个变形周期） */
 export interface Ribbon {
+  /** 亮头传播方向：1 = 左下 → 右上，-1 = 反向（2.0 交错银河） */
+  waveDir?: 1 | -1;
   /** 序号（0 起） */
   index: number;
   /** 变形周期（秒，12–25）：控制点摆动的基频周期 */
